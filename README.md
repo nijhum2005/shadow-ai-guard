@@ -17,6 +17,7 @@ Employees paste company data into ChatGPT, Claude, Copilot and other AI tools. E
 - [x] Usage report (top services, busiest hours)
 - [ ] Real data from Pi-hole
 - [x] "New AI service this week" report
+- [x] Windows DNS cache importer (snapshot of real data, found GitHub Copilot running in VS Code)
 
 ## How it works
 
@@ -48,6 +49,7 @@ python report.py
 
 - DNS shows that a service was contacted, not how much data was sent
 - Browsers using DNS over HTTPS can bypass DNS logging
+- Browsers with Secure DNS enabled bypass local DNS logging (confirmed in testing on Windows)
 
 ## Roadmap
 
