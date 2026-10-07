@@ -1,6 +1,9 @@
+import sys
 import duckdb
 
-con = duckdb.connect("shadow_ai.duckdb")
+db = sys.argv[1] if len(sys.argv) > 1 else "shadow_ai.duckdb"
+con = duckdb.connect(db, read_only=True)
+print("Reading from:", db)
 
 print("\nMost used AI services:")
 print(con.execute("""
