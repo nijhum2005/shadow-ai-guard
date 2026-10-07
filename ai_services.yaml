@@ -1,0 +1,14 @@
+- name: ChatGPT
+  domains: [chatgpt.com, openai.com]
+
+- name: Claude
+  domains: [claude.ai, anthropic.com]
+
+- name: Perplexity
+  domains: [perplexity.ai]
+
+- name: GitHub Copilot
+  domains: [copilot.github.com, githubcopilot.com]
+
+- name: Midjourney
+  domains: [midjourney.com]
