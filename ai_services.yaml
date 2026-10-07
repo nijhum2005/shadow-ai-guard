@@ -12,3 +12,85 @@
 
 - name: Midjourney
   domains: [midjourney.com]
+
+  
+- name: Gemini
+  domains: [gemini.google.com, aistudio.google.com, generativelanguage.googleapis.com]
+
+- name: Microsoft Copilot
+  domains: [copilot.microsoft.com]
+
+- name: Meta AI
+  domains: [meta.ai]
+
+- name: DeepSeek
+  domains: [deepseek.com]
+
+- name: Grok
+  domains: [grok.com, x.ai]
+
+- name: Mistral Le Chat
+  domains: [mistral.ai]
+
+- name: Character.AI
+  domains: [character.ai]
+
+- name: Poe
+  domains: [poe.com]
+
+- name: Hugging Face
+  domains: [huggingface.co]
+
+- name: Cursor
+  domains: [cursor.com, cursor.sh]
+
+- name: Windsurf
+  domains: [windsurf.com, codeium.com]
+
+- name: Replit
+  domains: [replit.com]
+
+- name: Tabnine
+  domains: [tabnine.com]
+
+- name: Bolt
+  domains: [bolt.new]
+
+- name: Lovable
+  domains: [lovable.dev]
+
+- name: Otter.ai
+  domains: [otter.ai]
+
+- name: Fireflies
+  domains: [fireflies.ai]
+
+- name: Grammarly
+  domains: [grammarly.com]
+
+- name: QuillBot
+  domains: [quillbot.com]
+
+- name: Jasper
+  domains: [jasper.ai]
+
+- name: Copy.ai
+  domains: [copy.ai]
+
+- name: Gamma
+  domains: [gamma.app]
+
+- name: ElevenLabs
+  domains: [elevenlabs.io]
+
+- name: Suno
+  domains: [suno.com, suno.ai]
+
+- name: Runway
+  domains: [runwayml.com]
+
+- name: Leonardo.ai
+  domains: [leonardo.ai]
+
+- name: Ideogram
+  domains: [ideogram.ai]

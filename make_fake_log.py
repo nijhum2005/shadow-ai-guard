@@ -2,8 +2,10 @@ import csv, random
 from datetime import datetime, timedelta
 
 domains = ["api.chatgpt.com", "chatgpt.com", "claude.ai", "perplexity.ai", "midjourney.com",
-           "youtube.com", "google.com", "bbc.com", "notchatgpt.com", "github.com"]
-domain_weights = [10, 6, 5, 2, 1, 30, 30, 10, 1, 8]
+           "youtube.com", "google.com", "bbc.com", "notchatgpt.com", "github.com",
+           "chat.deepseek.com", "www.grammarly.com", "cursor.com", "gemini.google.com", "elevenlabs.io"]
+domain_weights = [10, 6, 5, 2, 1, 30, 30, 10, 1, 8,
+                  3, 4, 2, 3, 1]
 
 clients = ["192.168.1.10", "192.168.1.11", "192.168.1.12", "192.168.1.13"]
 client_weights = [5, 3, 1, 1]   # some devices use the internet more than others
