@@ -1,14 +1,33 @@
 import csv, random
 from datetime import datetime, timedelta
 
-domains = ["api.chatgpt.com", "claude.ai", "perplexity.ai", "midjourney.com",
+domains = ["api.chatgpt.com", "chatgpt.com", "claude.ai", "perplexity.ai", "midjourney.com",
            "youtube.com", "google.com", "bbc.com", "notchatgpt.com", "github.com"]
-clients = ["192.168.1.10", "192.168.1.11", "192.168.1.12", "192.168.1.13"]
+domain_weights = [10, 6, 5, 2, 1, 30, 30, 10, 1, 8]
 
-start = datetime(2025, 3, 3, 8, 0)
+clients = ["192.168.1.10", "192.168.1.11", "192.168.1.12", "192.168.1.13"]
+client_weights = [5, 3, 1, 1]   # some devices use the internet more than others
+
+# How busy each hour of the day is (0 = midnight ... 23 = 11pm)
+hour_weights = [1, 1, 1, 1, 1, 1, 2, 5, 12, 18, 20, 18,
+                14, 18, 20, 18, 14, 8, 4, 3, 2, 2, 1, 1]
+
+start = datetime(2025, 3, 3)    # a Monday
+rows = []
+while len(rows) < 6000:
+    day = start + timedelta(days=random.randint(0, 13))   # two weeks
+    if day.weekday() >= 5 and random.random() < 0.9:      # weekends are quiet
+        continue
+    hour = random.choices(range(24), weights=hour_weights)[0]
+    when = day + timedelta(hours=hour, minutes=random.randint(0, 59))
+    client = random.choices(clients, weights=client_weights)[0]
+    domain = random.choices(domains, weights=domain_weights)[0]
+    rows.append((when.isoformat(), client, domain))
+
+rows.sort()
 with open("fake_dns_log.csv", "w", newline="") as f:
     writer = csv.writer(f)
     writer.writerow(["timestamp", "client", "domain"])
-    for _ in range(5000):
-        when = start + timedelta(minutes=random.randint(0, 60 * 24 * 5))
-        writer.writerow([when.isoformat(), random.choice(clients), random.choice(domains)])
+    writer.writerows(rows)
+
+print("Created fake_dns_log.csv with", len(rows), "rows")

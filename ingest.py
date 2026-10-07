@@ -18,7 +18,10 @@ df["device"] = df["client"].apply(
 df["hour"] = pd.to_datetime(df["timestamp"]).dt.floor("h")
 sightings = df.groupby(["hour", "device", "service"]).size().reset_index(name="query_count")
 
-# 4. Save to the database
+# 4. Save to the database (delete the old table first, then create a fresh one)
 con = duckdb.connect("shadow_ai.duckdb")
-con.execute("CREATE OR REPLACE TABLE sightings AS SELECT * FROM sightings")
+con.execute("DROP TABLE IF EXISTS sightings")
+con.register("new_sightings", sightings)
+con.execute("CREATE TABLE sightings AS SELECT * FROM new_sightings")
+con.close()
 print("Saved", len(sightings), "rows")
