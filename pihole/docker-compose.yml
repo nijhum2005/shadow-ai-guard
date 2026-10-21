@@ -1,0 +1,15 @@
+services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    ports:
+      - "5300:53/tcp"
+      - "5300:53/udp"
+      - "8080:80/tcp"
+    environment:
+      TZ: "Australia/Melbourne"
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      FTLCONF_dns_listeningMode: "ALL"
+    volumes:
+      - "./etc-pihole:/etc/pihole"
+    restart: unless-stopped

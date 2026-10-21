@@ -15,7 +15,7 @@ Employees paste company data into ChatGPT, Claude, Copilot and other AI tools. E
 - [x] Realistic synthetic DNS log generator
 - [x] DuckDB ingestion with hashed device IDs and hourly aggregation
 - [x] Usage report (top services, busiest hours)
-- [ ] Real data from Pi-hole
+- [x] Real data from Pi-hole
 - [x] "New AI service this week" report
 - [x] Windows DNS cache importer (snapshot of real data, found GitHub Copilot running in VS Code)
 
@@ -58,3 +58,15 @@ python report.py
 3. Browser extension and dashboards
 4. Risk scoring, anomaly detection, analytics
 5. Policy automation and packaging
+
+## Using Pi-hole as the data source
+
+```
+cd pihole
+# create pihole/.env containing: PIHOLE_PASSWORD=your-password
+docker compose up -d
+cd ..
+docker exec pihole pihole-FTL sqlite3 -csv -header /etc/pihole/pihole-FTL.db "SELECT datetime(timestamp,'unixepoch','localtime') AS timestamp, client, domain FROM queries ORDER BY timestamp" | Out-File -Encoding utf8 pihole_log.csv
+python ingest.py pihole_log.csv pihole.duckdb
+python report.py pihole.duckdb
+```
