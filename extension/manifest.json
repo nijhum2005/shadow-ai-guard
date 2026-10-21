@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Shadow AI Guard",
+  "version": "0.1.0",
+  "description": "Warns before sensitive data is pasted into AI tools.",
+  "host_permissions": ["http://127.0.0.1:8765/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://*.perplexity.ai/*",
+        "https://chat.deepseek.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
