@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from detector import scan, redact
+from matcher import load_services, build_lookup, find_service
 
 DB_PATH = "detections.duckdb"
+LOOKUP = build_lookup(load_services())
 
 app = FastAPI(title="Shadow AI Guard detector")
 
@@ -49,7 +51,7 @@ def health():
 @app.post("/scan")
 def scan_text(req: ScanRequest):
     findings = scan(req.text)
-    log_findings(findings, req.service, req.department)
+    log_findings(findings, find_service(req.service, LOOKUP) or req.service, req.department)
     return {
         "flagged": bool(findings),
         "findings": [{"type": f["type"], "severity": f["severity"]} for f in findings],
