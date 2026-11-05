@@ -222,3 +222,4 @@ __marimo__/
 *.csv
 pihole/.env
 pihole/etc-pihole/
+!risk_factors.csv
