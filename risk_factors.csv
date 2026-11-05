@@ -1,10 +1,10 @@
 service,category,hq_country,retention,training,breach,controls,source_url,last_checked,notes
-ChatGPT,chatbot,US,,,,,,,
-Claude,chatbot,US,,,,,,,
+ChatGPT,chatbot,US,3,2,2,3,https://openai.com/policies/how-your-data-is-used-to-improve-model-performance/,2026-11-06,free plan: trains by default with opt-out; kept until deleted; 2023 bug and 2025 vendor breach
+Claude,chatbot,US,2,2,2,3,https://www.tomsguide.com/ai/claude/your-claude-chats-are-being-used-to-train-ai-heres-how-to-opt-out,2026-11-06,free plan: trains by default with opt-out; 5 years if on or 30 days if off; shared chats indexed by Google 2025 and 2026
 Perplexity,search,US,,,,,,,
 GitHub Copilot,coding,US,,,,,,,
 Midjourney,image,US,,,,,,,
-Gemini,chatbot,US,,,,,,,
+Gemini,chatbot,US,3,2,1,,https://support.google.com/gemini/answer/13594961,2026-11-06,personal account: Keep Activity on by default; human review; reviewed chats kept up to 3 years; business controls check pending
 Microsoft Copilot,chatbot,US,,,,,,,
 Meta AI,chatbot,US,,,,,,,
 DeepSeek,chatbot,CN,,,,,,,
