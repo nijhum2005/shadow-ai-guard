@@ -1,8 +1,8 @@
-import hashlib
 import duckdb
 import pandas as pd
 from datetime import datetime
 from matcher import load_services, build_lookup, find_service
+from settings import device_id
 
 lookup = build_lookup(load_services())
 df = pd.read_csv("dns_cache.csv", encoding="utf-8-sig")
@@ -20,7 +20,7 @@ if matched.empty:
     raise SystemExit
 
 # Privacy: one scrambled ID for this PC, never the real name
-device = hashlib.sha256(("my-secret-salt" + "this-pc").encode()).hexdigest()[:8]
+device = device_id("this-pc")
 now_hour = pd.Timestamp(datetime.now()).floor("h")
 
 sightings = matched.groupby("service").size().reset_index(name="query_count")

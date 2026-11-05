@@ -1,8 +1,9 @@
 import sys
-import hashlib
+
 import duckdb
 import pandas as pd
 from matcher import load_services, build_lookup, find_service
+from settings import device_id
 
 csv_path = sys.argv[1] if len(sys.argv) > 1 else "fake_dns_log.csv"
 db_path = sys.argv[2] if len(sys.argv) > 2 else "shadow_ai.duckdb"
@@ -19,8 +20,7 @@ if df.empty:
     raise SystemExit
 
 # 2. Privacy: replace raw IP addresses with a scrambled ID
-df["device"] = df["client"].apply(
-    lambda ip: hashlib.sha256(("my-secret-salt" + str(ip)).encode()).hexdigest()[:8])
+df["device"] = df["client"].apply(device_id)
 
 # 3. Round times down to the hour and count
 df["hour"] = pd.to_datetime(df["timestamp"]).dt.floor("h")
