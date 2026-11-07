@@ -2,6 +2,7 @@ import os
 
 import duckdb
 import streamlit as st
+import altair as alt
 
 import analytics as a
 from risk import load_risk, score
@@ -138,6 +139,36 @@ if ratings is not None:
             "risk_score": st.column_config.ProgressColumn("Risk score", min_value=0, max_value=100, format="%d"),
             "exposure": st.column_config.NumberColumn("Exposure", format="%.1f"),
         })
+
+    st.subheader("Where the risk sits")
+    st.caption("Each bubble is one AI tool. Further right means more people use it, "
+               "higher means a higher risk score, and a bigger bubble means more sensitive pastes.")
+    colors = alt.Scale(domain=["Block", "Restrict", "Allow", "Vet first"],
+                       range=["#d62728", "#ff7f0e", "#2ca02c", "#7f7f7f"])
+    x = alt.X("usage_share:Q", title="Share of all AI queries", axis=alt.Axis(format="%"))
+    y = alt.Y("risk_score:Q", title="Risk score (0 to 100)", scale=alt.Scale(domain=[0, 105]))
+    points = alt.Chart(rt).mark_circle(opacity=0.75).encode(
+        x=x, y=y,
+        size=alt.Size("pastes:Q", title="Sensitive pastes", scale=alt.Scale(range=[60, 900]),
+              legend=alt.Legend(values=[0, 100, 200])),
+        color=alt.Color("recommendation:N", title="Recommendation", scale=colors),
+        tooltip=["service", "recommendation", "risk_score",
+                 alt.Tooltip("usage_share:Q", title="usage share", format=".1%"),
+                 "queries", "pastes", alt.Tooltip("exposure:Q", format=".1f")])
+    top = rt.head(6).copy()
+    # one label per spot: Microsoft Copilot and Grammarly sit almost on top of each other
+    top["spot"] = ((top["usage_share"] * 100) // 2).astype(int).astype(str) + "-" + (top["risk_score"] // 10).astype(int).astype(str)
+    top = top.drop_duplicates("spot")
+    restrict = top["recommendation"] == "Restrict"
+    names_above = alt.Chart(top[~restrict]).mark_text(align="center", dy=-20, fontSize=12).encode(
+        x=x, y=y, text="service:N")
+    names_below = alt.Chart(top[restrict]).mark_text(align="center", dy=20, fontSize=12).encode(
+        x=x, y=y, text="service:N")
+    st.altair_chart(points + names_above + names_below)
+
+    with st.expander("All tools, ranked by exposure"):
+        st.dataframe(rt[["service", "recommendation", "risk_score", "queries", "pastes", "exposure"]],
+                     hide_index=True)
 
 # ---------- detections ----------
 st.divider()
