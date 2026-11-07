@@ -1,15 +1,15 @@
 service,category,hq_country,retention,training,breach,controls,source_url,last_checked,notes
 ChatGPT,chatbot,US,3,2,2,3,https://openai.com/policies/how-your-data-is-used-to-improve-model-performance/,2026-11-06,free plan: trains by default with opt-out; kept until deleted; 2023 bug and 2025 vendor breach
 Claude,chatbot,US,2,2,2,3,https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data,2026-11-06,free plan: trains by default with opt-out; 5 years if on or 30 days if off; shared chats indexed by Google 2025 and 2026
-Perplexity,search,US,,,,,,,
-GitHub Copilot,coding,US,,,,,,,
+Perplexity,search,US,3,2,1,3,https://intercom.help/perplexity-ai/en/articles/11564572-data-collection-at-perplexity,2026-11-07,free plan: trains by default via AI data retention toggle; kept while account is active; Comet browser flaws patched with no confirmed chat exposure
+GitHub Copilot,coding,US,3,2,1,3,https://www.theregister.com/2026/03/26/github_ai_training_policy_changes/,2026-11-07,Free/Pro/Pro+ train by default since 24 Apr 2026 with opt-out; individual-plan retention unclear; CamoLeak flaw patched Aug 2025
 Midjourney,image,US,,,,,,,
-Gemini,chatbot,US,3,2,1,,https://support.google.com/gemini/answer/13594961,2026-11-06,personal account: Keep Activity on by default; human review; reviewed chats kept up to 3 years; business controls check pending
-Microsoft Copilot,chatbot,US,,,,,,,
-Meta AI,chatbot,US,,,,,,,
-DeepSeek,chatbot,CN,,,,,,,
-Grok,chatbot,US,,,,,,,
-Mistral Le Chat,chatbot,FR,,,,,,,
+Gemini,chatbot,US,3,2,1,3,https://support.google.com/gemini/answer/13594961,2026-11-07,personal account: Keep Activity on by default; human review; reviewed chats kept up to 3 years; no admin controls or data agreement on personal accounts
+Microsoft Copilot,chatbot,US,2,2,1,3,https://support.microsoft.com/en-US/microsoft-copilot/microsoft-copilot-privacy-controls,2026-11-07,personal account: history kept 18 months; training on by default with opt-out toggles; Reprompt flaw patched Jan 2026; newer app version since 18 Aug 2026 so recheck
+Meta AI,chatbot,US,3,3,2,3,https://www.malwarebytes.com/blog/news/2025/06/your-meta-ai-chats-might-be-public-and-its-not-a-bug,2026-11-07,chats used for training with opt-out only in some regions and not on WhatsApp; Discover feed exposed private chats in 2025
+DeepSeek,chatbot,CN,3,2,3,3,https://www.theregister.com/2025/01/30/deepseek_database_left_open,2026-11-07,data stored in China and kept long-term; training opt-out exists; Jan 2025 open database exposed plaintext chats and API keys
+Grok,chatbot,US,3,2,2,3,https://secureprivacy.ai/blog/grok-privacy-guide,2026-11-07,trains on chats by default with Improve the Model toggle (one source disagrees); 370000 shared chats indexed by Google in 2025
+Mistral Le Chat,chatbot,FR,3,2,1,3,https://help.mistral.ai/en/articles/323757-do-you-use-my-user-data-to-train-your-artificial-intelligence-models,2026-11-07,free plan trains by default with opt-out; kept until manual deletion; 2026 attack on its code repositories and a 2024 prompt injection flaw with no confirmed chat exposure
 Character.AI,chatbot,US,,,,,,,
 Poe,chatbot,US,,,,,,,
 Hugging Face,coding,US,,,,,,,
@@ -21,7 +21,7 @@ Bolt,coding,US,,,,,,,
 Lovable,coding,SE,,,,,,,
 Otter.ai,transcription,US,,,,,,,
 Fireflies,transcription,US,,,,,,,
-Grammarly,writing,US,,,,,,,
+Grammarly,writing,US,2,2,1,3,https://www.grammarly.com/privacy,2026-11-08,free personal plan; content may train models unless Product Improvement and Training is switched off; saved documents kept until deleted; 2018 extension bug fixed in hours; business plans exempt from broader training
 QuillBot,writing,US,,,,,,,
 Jasper,writing,US,,,,,,,
 Copy.ai,writing,US,,,,,,,

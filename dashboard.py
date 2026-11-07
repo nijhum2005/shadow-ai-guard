@@ -4,6 +4,7 @@ import duckdb
 import streamlit as st
 
 import analytics as a
+from risk import load_risk, score
 
 st.set_page_config(page_title="Shadow AI Guard", layout="wide")
 
@@ -17,6 +18,12 @@ def load(path, mtime):
                 for t in ("devices", "sightings", "detections")}
     finally:
         con.close()
+
+
+@st.cache_data
+def load_ratings(mtime):
+    """Read and score risk_factors.csv. `mtime` refreshes it when the file changes."""
+    return score(load_risk("risk_factors.csv"))
 
 
 # ---------- sidebar ----------
@@ -82,6 +89,55 @@ with right:
         st.write("No new AI services appeared in the last 14 days.")
     else:
         st.dataframe(new, hide_index=True)
+
+# ---------- risk ----------
+st.divider()
+st.header("Risk by AI tool")
+ratings = None
+if not os.path.exists("risk_factors.csv"):
+    st.info("Add risk_factors.csv to see risk scores here.")
+else:
+    try:
+        ratings = load_ratings(os.path.getmtime("risk_factors.csv"))
+    except Exception as e:
+        st.warning(f"Could not read the risk ratings. ({e})")
+
+if ratings is not None:
+    rt = a.risk_table(s, d, ratings)
+    rs = a.risk_summary(rt)
+    r1, r2, r3, r4 = st.columns(4)
+    r1.metric("Usage-weighted risk (0 to 100)", rs["weighted_risk"],
+              help="Each tool's risk score, weighted by its share of all AI queries.")
+    r2.metric("Usage on rated tools", f"{rs['vetted_share']}%",
+              help="Share of AI queries that go to tools someone has fully rated.")
+    r3.metric("Usage on tools rated Block", f"{rs['block_share']}%")
+    r4.metric("Tools still to rate", rs["to_vet"])
+    st.caption("Tools nobody has rated yet count as high risk. Rating the most-used tools "
+               "is the fastest way to find out how worried to be.")
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Share of AI usage by recommendation")
+        st.bar_chart(a.usage_by_recommendation(rt))
+    with right:
+        st.subheader("Rate these tools next")
+        st.caption("The most-used tools without a full rating. Research these first.")
+        nxt = a.vet_next(rt)
+        if nxt.empty:
+            st.write("Every tool in use has been rated.")
+        else:
+            st.dataframe(nxt, hide_index=True)
+
+    st.subheader("Highest exposure")
+    st.caption("Exposure = risk score x share of all AI queries. A risky tool nobody uses scores low; "
+               "a risky tool everyone uses scores high.")
+    st.dataframe(
+        rt.head(10)[["service", "recommendation", "risk_score", "queries", "pastes", "exposure"]],
+        hide_index=True,
+        column_config={
+            "risk_score": st.column_config.ProgressColumn("Risk score", min_value=0, max_value=100, format="%d"),
+            "exposure": st.column_config.NumberColumn("Exposure", format="%.1f"),
+        })
 
 # ---------- detections ----------
 st.divider()

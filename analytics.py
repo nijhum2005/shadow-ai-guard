@@ -66,3 +66,41 @@ def new_services(sightings, within_days=14):
     first = sightings.groupby("service")["hour"].min()
     cutoff = sightings["hour"].max() - pd.Timedelta(days=within_days)
     return first[first > cutoff].sort_values().rename("first_seen").reset_index()
+
+def risk_table(s, d, risk):
+    """One row per AI service seen in the window: its rating, its usage and its pastes."""
+    usage = s.groupby("service").agg(queries=("query_count", "sum"),
+                                     devices=("device", "nunique")).reset_index()
+    pastes = d.groupby("service").size().rename("pastes").reset_index()
+    t = usage.merge(pastes, on="service", how="left")
+    t = t.merge(risk[["service", "risk_score", "recommendation", "vetted"]], on="service", how="left")
+    t["pastes"] = t["pastes"].fillna(0).astype(int)
+    t["risk_score"] = t["risk_score"].fillna(100)             # a tool missing from the ratings file
+    t["recommendation"] = t["recommendation"].fillna("Vet first")
+    t["vetted"] = t["vetted"].fillna(False).astype(bool)
+    t["usage_share"] = t["queries"] / t["queries"].sum()
+    t["exposure"] = t["risk_score"] * t["usage_share"]         # risk score x share of all AI queries
+    return t.sort_values("exposure", ascending=False).reset_index(drop=True)
+
+
+def risk_summary(t):
+    """Headline risk numbers. Shares are percentages of all AI queries in the window."""
+    share = lambda mask: round(100 * t.loc[mask, "usage_share"].sum())
+    return {
+        "weighted_risk": round(t["exposure"].sum()),
+        "vetted_share": share(t["vetted"]),
+        "block_share": share(t["recommendation"] == "Block"),
+        "to_vet": int((~t["vetted"]).sum()),
+    }
+
+
+def usage_by_recommendation(t):
+    order = ["Block", "Restrict", "Allow", "Vet first"]
+    out = t.groupby("recommendation")["usage_share"].sum().mul(100).round(1)
+    return out.reindex(order).fillna(0).rename("share of AI usage (%)")
+
+
+def vet_next(t, n=5):
+    """The unrated tools people use most: research these first."""
+    u = t[~t["vetted"]].sort_values("queries", ascending=False).head(n)
+    return u[["service", "queries", "devices", "pastes"]].reset_index(drop=True)
