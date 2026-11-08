@@ -26,7 +26,16 @@ def load_ratings(mtime):
     """Read and score risk_factors.csv. `mtime` refreshes it when the file changes."""
     return score(load_risk("risk_factors.csv"))
 
-
+@st.cache_data
+def load_labels(path, mtime):
+    """The planted answers exist only in the demo database."""
+    con = duckdb.connect(path, read_only=True)
+    try:
+        return con.execute("SELECT * FROM anomaly_labels").fetchdf()
+    except Exception:
+        return None
+    finally:
+        con.close()
 # ---------- sidebar ----------
 st.sidebar.title("Shadow AI Guard")
 path = st.sidebar.text_input("Database file", "demo.duckdb")
@@ -169,6 +178,50 @@ if ratings is not None:
     with st.expander("All tools, ranked by exposure"):
         st.dataframe(rt[["service", "recommendation", "risk_score", "queries", "pastes", "exposure"]],
                      hide_index=True)
+    st.subheader("Risk by department")
+    st.caption("Index from 0 to 100 that combines how risky a department's tools are (60%) "
+               "with how often it pastes sensitive data compared with the organisation average (40%). "
+               "Both parts are per query, so large and small departments compare fairly.")
+    dept_risk, hidden_depts = a.department_risk(s, d, devices, rt)
+    st.altair_chart(alt.Chart(dept_risk).mark_bar().encode(
+        x=alt.X("department:N", sort="-y", title=None),
+        y=alt.Y("risk_index:Q", scale=alt.Scale(domain=[0, 100]), title="Risk index (0 to 100)"),
+        tooltip=["department", "devices", "tool_risk", "pastes_per_1000", "risk_index"]))
+    st.dataframe(
+        dept_risk, hide_index=True,
+        column_config={
+            "risk_index": st.column_config.ProgressColumn("Risk index", min_value=0, max_value=100, format="%.1f"),
+            "tool_risk": st.column_config.NumberColumn("Tool risk", format="%.1f"),
+            "pastes_per_1000": st.column_config.NumberColumn("Pastes per 1,000 queries", format="%.1f"),
+        })
+    if hidden_depts:
+        st.caption(f"{hidden_depts} department(s) hidden because they have fewer than {a.MIN_GROUP} devices.")
+
+# ---------- unusual activity ----------
+st.divider()
+st.header("Unusual activity")
+st.caption("Looks for a device that used far more AI than is normal for that hour of the day, "
+           "such as a burst at 2 am. It checks the whole database, not only the time window above. "
+           "Devices appear as scrambled IDs.")
+anomalies = a.find_anomalies(sightings)
+labels = load_labels(path, os.path.getmtime(path))
+if labels is not None:
+    chk = a.check_anomalies(anomalies, labels)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Planted spikes found", f"{chk['found']} of {chk['planted']}")
+    m2.metric("False alarms", chk["false_alarms"])
+    m3.metric("Hours flagged", len(anomalies))
+    st.caption("The demo data has hidden answers, so the dashboard can mark its own work.")
+if anomalies.empty:
+    st.write("No unusual activity found.")
+else:
+    st.dataframe(
+        anomalies, hide_index=True,
+        column_config={
+            "queries": st.column_config.NumberColumn("Queries that hour"),
+            "typical": st.column_config.NumberColumn("Typical for that hour", format="%.2f"),
+            "z": st.column_config.NumberColumn("Spreads above normal", format="%.1f"),
+        })
 
 # ---------- detections ----------
 st.divider()

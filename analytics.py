@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 
 MIN_GROUP = 5   # privacy rule: departments with fewer devices are hidden
 
@@ -104,3 +105,70 @@ def vet_next(t, n=5):
     """The unrated tools people use most: research these first."""
     u = t[~t["vetted"]].sort_values("queries", ascending=False).head(n)
     return u[["service", "queries", "devices", "pastes"]].reset_index(drop=True)
+
+
+
+W_TOOLS, W_LEAKS = 0.6, 0.4   # how much each part counts in the department risk index
+
+
+def department_risk(s, d, devices, rt, min_group=MIN_GROUP):
+    """Risk index per department. Small departments are hidden, not shown.
+
+    tool_risk       = risk score of the tools the department uses, weighted by its queries (0 to 100)
+    pastes_per_1000 = sensitive pastes caught per 1,000 queries
+    leak_score      = pastes_per_1000 against the organisation average (average = 50, capped at 100)
+    risk_index      = W_TOOLS x tool_risk + W_LEAKS x leak_score
+    """
+    scores = rt.set_index("service")["risk_score"]
+    u = s.merge(devices[["device", "department"]], on="device")
+    u["weighted"] = u["query_count"] * u["service"].map(scores).fillna(100)
+    g = u.groupby("department").agg(queries=("query_count", "sum"), weighted=("weighted", "sum"))
+    g["tool_risk"] = (g["weighted"] / g["queries"]).round(1)
+    g["pastes"] = d.groupby("department").size()
+    g["pastes"] = g["pastes"].fillna(0)
+    g["pastes_per_1000"] = (1000 * g["pastes"] / g["queries"]).round(1)
+    org_rate = 1000 * g["pastes"].sum() / g["queries"].sum() if g["queries"].sum() else 0
+    g["leak_score"] = (50 * g["pastes_per_1000"] / org_rate).clip(0, 100) if org_rate else 0.0
+    g["risk_index"] = (W_TOOLS * g["tool_risk"] + W_LEAKS * g["leak_score"]).round(1)
+    g["devices"] = devices.groupby("department").size()
+    hidden = int((g["devices"] < min_group).sum())
+    shown = g[g["devices"] >= min_group]
+    cols = ["devices", "queries", "tool_risk", "pastes_per_1000", "risk_index"]
+    return shown[cols].sort_values("risk_index", ascending=False).reset_index(), hidden
+
+
+
+def find_anomalies(sightings, z_min=15.0, min_queries=20, trim=0.999):
+    """Device-hours with far more AI queries than is normal for that hour of the day.
+
+    For each hour of the day (0 to 23) it learns what a normal device-hour looks like, ignoring the
+    most extreme 0.1% so the spikes don't hide themselves. A device-hour is flagged when it is at
+    least `z_min` spreads above normal AND has at least `min_queries` queries.
+    """
+    cols = ["hour", "device", "queries", "typical", "z"]
+    if sightings.empty:
+        return pd.DataFrame(columns=cols)
+    dh = sightings.groupby(["hour", "device"], as_index=False)["query_count"].sum()
+    dh = dh.rename(columns={"query_count": "queries"})
+    dh["hod"] = dh["hour"].dt.hour
+    n_slots = sightings["device"].nunique() * sightings["hour"].dt.normalize().nunique()  # zeros included
+    stats = {}
+    for h, g in dh.groupby("hod"):
+        v = g["queries"].to_numpy(float)
+        keep = v[v <= np.quantile(v, trim)]
+        mu = keep.sum() / n_slots
+        stats[h] = (mu, np.sqrt(max((keep ** 2).sum() / n_slots - mu ** 2, 0)))
+    dh["typical"] = dh["hod"].map(lambda h: stats[h][0])
+    spread = dh["hod"].map(lambda h: stats[h][1]).clip(lower=0.5)
+    dh["z"] = (dh["queries"] - dh["typical"]) / spread
+    out = dh[(dh["z"] >= z_min) & (dh["queries"] >= min_queries)].sort_values("z", ascending=False)
+    out["typical"] = out["typical"].round(2)
+    out["z"] = out["z"].round(1)
+    return out[cols].reset_index(drop=True)
+
+
+def check_anomalies(found, labels):
+    """Compare what was flagged with the planted answers (demo data only)."""
+    truth = set(zip(labels["hour"], labels["device"]))
+    hits = set(zip(found["hour"], found["device"]))
+    return {"planted": len(truth), "found": len(truth & hits), "false_alarms": len(hits - truth)}

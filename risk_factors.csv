@@ -13,21 +13,21 @@ Mistral Le Chat,chatbot,FR,3,2,1,3,https://help.mistral.ai/en/articles/323757-do
 Character.AI,chatbot,US,,,,,,,
 Poe,chatbot,US,,,,,,,
 Hugging Face,coding,US,,,,,,,
-Cursor,coding,US,,,,,,,
+Cursor,coding,US,3,2,1,3,https://cursor.com/help/security-and-privacy/privacy,2026-11-07,individual plan: Privacy Mode is optional and when off code may be stored and used for training; CurXecute flaw patched Jul 2025
 Windsurf,coding,US,,,,,,,
 Replit,coding,US,,,,,,,
 Tabnine,coding,IL,,,,,,,
 Bolt,coding,US,,,,,,,
 Lovable,coding,SE,,,,,,,
-Otter.ai,transcription,US,,,,,,,
-Fireflies,transcription,US,,,,,,,
+Otter.ai,transcription,US,3,2,0,3,https://otter.ai/privacy-security,2026-11-07,trains on de-identified audio and transcripts by default with opt-out in settings; kept as long as necessary; 2025 Brewer class action is a lawsuit not a breach
+Fireflies,transcription,US,3,0,0,3,https://guide.fireflies.ai/articles/6892479029,2026-11-07,vendor says meeting content is never used for AI training; transcripts kept until deleted; Dec 2025 BIPA voiceprint class action is a lawsuit not a breach
 Grammarly,writing,US,2,2,1,3,https://www.grammarly.com/privacy,2026-11-08,free personal plan; content may train models unless Product Improvement and Training is switched off; saved documents kept until deleted; 2018 extension bug fixed in hours; business plans exempt from broader training
 QuillBot,writing,US,,,,,,,
 Jasper,writing,US,,,,,,,
 Copy.ai,writing,US,,,,,,,
-Gamma,writing,US,,,,,,,
+Gamma,writing,US,3,2,0,3,https://help.gamma.app/en/articles/12281928-does-gamma-use-my-content-to-train-its-ai-features,2026-11-07,Free/Plus/Pro/Ultra: de-identified content used to improve AI by default with opt-out in account settings; retention vague; no breach found
 ElevenLabs,audio,US,,,,,,,
 Suno,audio,US,,,,,,,
 Runway,image,US,,,,,,,
-Leonardo.ai,image,AU,,,,,,,
+Leonardo.ai,image,AU,3,3,0,3,https://conductatlas.com/platform/leonardo-ai/leonardo-ai-privacy-policy/,2026-11-07,free plan: generations public by default and trained on with unclear opt-out (email only); retention vague; breach history not checked
 Ideogram,image,CA,,,,,,,
