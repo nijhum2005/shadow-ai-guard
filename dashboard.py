@@ -198,6 +198,38 @@ if ratings is not None:
     if hidden_depts:
         st.caption(f"{hidden_depts} department(s) hidden because they have fewer than {a.MIN_GROUP} devices.")
 
+# ---------- what-if simulator ----------
+if ratings is not None:
+    st.divider()
+    st.header("What if we block some tools?")
+    st.caption("Pick tools to switch off and see who would be affected and how much risk goes away. "
+               "It assumes the blocked usage simply stops. In practice some people would move to other "
+               "tools or personal devices, so treat the result as a best case.")
+    default_block = rt.loc[rt["recommendation"] == "Block", "service"].tolist()
+    blocked = st.multiselect("Tools to block", options=rt["service"].tolist(), default=default_block)
+    sim = a.what_if_block(s, d, devices, rt, blocked)
+    w1, w2, w3, w4 = st.columns(4)
+    w1.metric("AI usage blocked", f"{sim['usage_blocked']:.0f}%")
+    w2.metric("Devices affected", f"{sim['devices_affected']} of {sim['devices_total']}")
+    w3.metric("Risk exposure removed", f"{sim['exposure_removed']:.0f}%",
+              help="Share of the total risk exposure (risk score x share of usage) that goes away.")
+    w4.metric("Sensitive pastes avoided", f"{sim['pastes_avoided']:.0f}%",
+              help="Share of the pastes caught in this time window that were headed to the blocked tools.")
+    st.caption(f"Average risk score of the AI usage that is left: {sim['risk_before']:.0f} before, "
+               f"{sim['risk_after']:.0f} after.")
+    st.subheader("Who is affected, by department")
+    st.dataframe(
+        sim["by_department"], hide_index=True,
+        column_config={
+            "devices_affected": st.column_config.NumberColumn("Devices affected"),
+            "share_affected": st.column_config.ProgressColumn(
+                "Share of devices affected (%)", min_value=0, max_value=100, format="%.0f"),
+            "usage_blocked": st.column_config.ProgressColumn(
+                "Share of its AI usage blocked (%)", min_value=0, max_value=100, format="%.1f"),
+        })
+    if sim["hidden"]:
+        st.caption(f"{sim['hidden']} department(s) hidden because they have fewer than {a.MIN_GROUP} devices.")
+
 # ---------- unusual activity ----------
 st.divider()
 st.header("Unusual activity")

@@ -219,3 +219,43 @@ def training_effect(sightings, detections, training_date, skip=None):
     trend = compare(before.iloc[:half], before.iloc[half:]) if half >= 7 else None
     return {"main": main, "pre_trend": trend, "daily": daily,
             "days_before": len(before), "days_after": len(after)}
+
+
+
+def what_if_block(s, d, devices, rt, blocked, min_group=MIN_GROUP):
+    """Best-case effect of blocking the tools in `blocked`: their usage simply stops.
+
+    Returns headline numbers plus a per-department table. Departments with fewer than
+    `min_group` devices are hidden, like everywhere else in the dashboard.
+    """
+    blocked = list(blocked)
+    is_b = rt["service"].isin(blocked)
+    share = rt.loc[is_b, "usage_share"].sum()
+    expo_total = rt["exposure"].sum()
+    expo_removed = rt.loc[is_b, "exposure"].sum()
+    all_pastes = rt["pastes"].sum()
+
+    hit = s[s["service"].isin(blocked)]
+    dev_dept = devices[["device", "department"]]
+    u = s.merge(dev_dept, on="device")
+    u["blocked_q"] = u["query_count"].where(u["service"].isin(blocked), 0)
+    dept = u.groupby("department").agg(queries=("query_count", "sum"), blocked_q=("blocked_q", "sum"))
+    dept["devices"] = devices.groupby("department").size()
+    affected = hit.merge(dev_dept, on="device").groupby("department")["device"].nunique()
+    dept["devices_affected"] = affected.reindex(dept.index).fillna(0).astype(int)
+    dept["share_affected"] = (100 * dept["devices_affected"] / dept["devices"]).round(0)
+    dept["usage_blocked"] = (100 * dept["blocked_q"] / dept["queries"]).round(1)
+    hidden = int((dept["devices"] < min_group).sum())
+    shown = dept[dept["devices"] >= min_group]
+    cols = ["devices", "devices_affected", "share_affected", "usage_blocked"]
+    return {
+        "usage_blocked": 100 * share,
+        "devices_total": int(s["device"].nunique()),
+        "devices_affected": int(hit["device"].nunique()),
+        "exposure_removed": 100 * expo_removed / expo_total if expo_total else 0.0,
+        "pastes_avoided": 100 * rt.loc[is_b, "pastes"].sum() / all_pastes if all_pastes else 0.0,
+        "risk_before": expo_total,
+        "risk_after": (expo_total - expo_removed) / (1 - share) if share < 1 else 0.0,
+        "by_department": shown[cols].sort_values("usage_blocked", ascending=False).reset_index(),
+        "hidden": hidden,
+    }
