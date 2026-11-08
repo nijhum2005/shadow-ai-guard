@@ -262,12 +262,13 @@ st.caption("Compares sensitive pastes per 1,000 queries before and after a train
            "The defaults match the demo data: training on day 60, school holidays on days 40 to 54.")
 first_day = sightings["hour"].min().normalize()
 last_day = sightings["hour"].max().normalize()
+clamp = lambda day: min(max(day, first_day), last_day).date()   # keep defaults inside the data
 c1, c2, c3 = st.columns(3)
-train_date = c1.date_input("Training date", value=(first_day + pd.Timedelta(days=60)).date(),
+train_date = c1.date_input("Training date", value=clamp(first_day + pd.Timedelta(days=60)),
                            min_value=first_day.date(), max_value=last_day.date())
-hol_start = c2.date_input("School holidays start", value=(first_day + pd.Timedelta(days=40)).date(),
+hol_start = c2.date_input("School holidays start", value=clamp(first_day + pd.Timedelta(days=40)),
                           min_value=first_day.date(), max_value=last_day.date())
-hol_end = c3.date_input("School holidays end", value=(first_day + pd.Timedelta(days=54)).date(),
+hol_end = c3.date_input("School holidays end", value=clamp(first_day + pd.Timedelta(days=54)),
                         min_value=first_day.date(), max_value=last_day.date())
 leave_out = st.checkbox("Leave the school holidays out of the comparison", value=True)
 holidays_ok = hol_start <= hol_end

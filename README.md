@@ -129,6 +129,7 @@ The cache only holds recent lookups, so this is a snapshot, not a full history.
 - The detections log has no column that could hold pasted text
 - The dashboard shows per-device averages by department and hides departments with fewer than 5 devices; there are no per-person rankings
 - Everything runs locally, and the detector service only accepts calls from the extension
+- The Unusual activity view lists scrambled device IDs so an administrator can investigate a spike. Everything else is shown by department.
 
 ## Known limits
 
