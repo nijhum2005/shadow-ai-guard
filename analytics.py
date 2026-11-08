@@ -172,3 +172,50 @@ def check_anomalies(found, labels):
     truth = set(zip(labels["hour"], labels["device"]))
     hits = set(zip(found["hour"], found["device"]))
     return {"planted": len(truth), "found": len(truth & hits), "false_alarms": len(hits - truth)}
+
+
+
+def training_effect(sightings, detections, training_date, skip=None):
+    """Sensitive pastes per 1,000 queries before and after a training date.
+
+    skip = (first_day, last_day) leaves a period out of the comparison, such as school holidays.
+    Returns None when either side has no data. The 95% range comes from the Poisson spread of the
+    paste counts, so a small number of pastes gives a wide range.
+    """
+    day = lambda s: pd.to_datetime(s).dt.normalize()
+    q = sightings.groupby(day(sightings["hour"]))["query_count"].sum().rename("queries")
+    p = detections.groupby(day(detections["ts"])).size().rename("pastes")
+    days = pd.date_range(q.index.min(), q.index.max())
+    daily = pd.concat([q, p], axis=1).reindex(days).fillna(0)
+    daily.index.name = "day"
+    daily = daily.reset_index()
+    roll = daily[["pastes", "queries"]].rolling(7, min_periods=7).sum()
+    daily["rate_7d"] = (1000 * roll["pastes"] / roll["queries"]).where(roll["queries"] > 0)
+
+    t = pd.Timestamp(training_date).normalize()
+    kept = daily
+    if skip is not None:
+        s0, s1 = pd.Timestamp(skip[0]).normalize(), pd.Timestamp(skip[1]).normalize()
+        kept = daily[(daily["day"] < s0) | (daily["day"] > s1)]
+    before, after = kept[kept["day"] < t], kept[kept["day"] >= t]
+
+    def totals(df):
+        return float(df["pastes"].sum()), float(df["queries"].sum())
+
+    def compare(first, second):
+        (p1, q1), (p2, q2) = totals(first), totals(second)
+        if min(p1, p2, q1, q2) <= 0:
+            return None
+        ratio = (p2 / q2) / (p1 / q1)
+        se = np.sqrt(1 / p1 + 1 / p2)
+        return {"rate_first": 1000 * p1 / q1, "rate_second": 1000 * p2 / q2, "ratio": ratio,
+                "low": ratio * np.exp(-1.96 * se), "high": ratio * np.exp(1.96 * se),
+                "pastes_first": int(p1), "pastes_second": int(p2)}
+
+    main = compare(before, after)
+    if main is None:
+        return None
+    half = len(before) // 2
+    trend = compare(before.iloc[:half], before.iloc[half:]) if half >= 7 else None
+    return {"main": main, "pre_trend": trend, "daily": daily,
+            "days_before": len(before), "days_after": len(after)}

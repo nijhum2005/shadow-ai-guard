@@ -1,6 +1,7 @@
 import os
 
 import duckdb
+import pandas as pd
 import streamlit as st
 import altair as alt
 
@@ -222,6 +223,53 @@ else:
             "typical": st.column_config.NumberColumn("Typical for that hour", format="%.2f"),
             "z": st.column_config.NumberColumn("Spreads above normal", format="%.1f"),
         })
+# ---------- training effect ----------
+st.divider()
+st.header("Did the staff training work?")
+st.caption("Compares sensitive pastes per 1,000 queries before and after a training date. "
+           "The defaults match the demo data: training on day 60, school holidays on days 40 to 54.")
+first_day = sightings["hour"].min().normalize()
+last_day = sightings["hour"].max().normalize()
+c1, c2, c3 = st.columns(3)
+train_date = c1.date_input("Training date", value=(first_day + pd.Timedelta(days=60)).date(),
+                           min_value=first_day.date(), max_value=last_day.date())
+hol_start = c2.date_input("School holidays start", value=(first_day + pd.Timedelta(days=40)).date(),
+                          min_value=first_day.date(), max_value=last_day.date())
+hol_end = c3.date_input("School holidays end", value=(first_day + pd.Timedelta(days=54)).date(),
+                        min_value=first_day.date(), max_value=last_day.date())
+leave_out = st.checkbox("Leave the school holidays out of the comparison", value=True)
+holidays_ok = hol_start <= hol_end
+res = a.training_effect(sightings, detections, train_date,
+                        (hol_start, hol_end) if (leave_out and holidays_ok) else None)
+if res is None:
+    st.warning("There isn't enough data on both sides of that date to compare.")
+else:
+    m = res["main"]
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Before training", f"{m['rate_first']:.1f}", help="Sensitive pastes per 1,000 queries")
+    k2.metric("After training", f"{m['rate_second']:.1f}", help="Sensitive pastes per 1,000 queries")
+    k3.metric("Change", f"{100 * (m['ratio'] - 1):+.0f}%")
+    st.caption(f"95% range for the change: {100 * (m['low'] - 1):+.0f}% to {100 * (m['high'] - 1):+.0f}%. "
+               f"Based on {m['pastes_first']:,} pastes before and {m['pastes_second']:,} after "
+               f"({res['days_before']} and {res['days_after']} days compared).")
+    tr = res["pre_trend"]
+    if tr:
+        st.caption(f"Check: before the training date, the first half of the period had {tr['rate_first']:.1f} "
+                   f"and the second half {tr['rate_second']:.1f}. If the rate was already falling before "
+                   "training, the drop can't be credited to training.")
+    line = alt.Chart(res["daily"]).mark_line().encode(
+        x=alt.X("day:T", title=None),
+        y=alt.Y("rate_7d:Q", title="Pastes per 1,000 queries (7-day average)"),
+        tooltip=[alt.Tooltip("day:T", title="day"), alt.Tooltip("rate_7d:Q", title="7-day rate", format=".1f")])
+    rule = alt.Chart(pd.DataFrame({"day": [pd.Timestamp(train_date)]})).mark_rule(
+        strokeDash=[5, 4], color="#d62728").encode(x="day:T")
+    layers = line + rule
+    if leave_out and holidays_ok:
+        band = alt.Chart(pd.DataFrame({"a": [pd.Timestamp(hol_start)], "b": [pd.Timestamp(hol_end)]})).mark_rect(
+            opacity=0.15, color="#7f7f7f").encode(x="a:T", x2="b:T")
+        layers = band + line + rule
+    st.altair_chart(layers)
+
 
 # ---------- detections ----------
 st.divider()
