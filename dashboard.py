@@ -325,3 +325,60 @@ else:
     st.subheader("Pastes caught by department")
     st.caption("Per device, so a large department doesn't look worse just because it is large.")
     st.bar_chart(a.detections_by_department(d, devices).set_index("department")["pastes_per_device"])
+
+
+# ---------- usage forecast ----------
+st.divider()
+st.header("Where is AI usage heading?")
+st.caption("Three scenarios for weekly AI queries over the next 8 weeks. They are a planning range, "
+           "not a prediction: with this little history nobody can know which one will happen.")
+skip_quiet = st.checkbox("Ignore unusually quiet weeks (holidays, outages)", value=True)
+fc = a.forecast_usage(sightings, horizon=8, drop_quiet=skip_quiet)
+if fc is None:
+    st.warning("Not enough history yet. The forecast needs at least 6 full weeks of normal usage.")
+else:
+    scen = {"flat": "Stays level", "damped": "Growth fades out", "trend": "Growth continues"}
+    fcast, level = fc["forecast"], fc["recent_level"]
+    st.caption(f"Based on {fc['weeks_used']} normal weeks. Recent level: about {level:,.0f} queries a week. "
+               "The numbers below are the weekly total 8 weeks from now.")
+    m1, m2, m3 = st.columns(3)
+    for col, key in zip((m1, m2, m3), scen):
+        value = fcast[key].iloc[-1]
+        col.metric(scen[key], f"{value:,.0f}", delta=f"{100 * (value / level - 1):+.0f}% vs recent",
+                   delta_color="off")
+    st.caption("Week-over-week growth between the recent weeks: "
+               + ", ".join(f"{g:+.1%}" for g in fc["growth_recent"])
+               + ". Shrinking numbers mean growth is levelling off, which favours the first two scenarios.")
+
+    hist = fc["weekly"][["week", "queries", "quiet"]]
+    lines = fcast.melt("week", var_name="scenario", value_name="queries")
+    lines["scenario"] = lines["scenario"].map(scen)
+    last = hist.iloc[[-1]][["week", "queries"]]
+    lines = pd.concat([last.assign(scenario=n) for n in scen.values()] + [lines], ignore_index=True)
+
+    actual = alt.Chart(hist).mark_line(point=True, color="#1f77b4").encode(
+        x=alt.X("week:T", title=None), y=alt.Y("queries:Q", title="AI queries per week"),
+        tooltip=[alt.Tooltip("week:T", title="week starting"), alt.Tooltip("queries:Q", format=",.0f")])
+    quiet = alt.Chart(hist[hist["quiet"]]).mark_point(shape="cross", size=140, color="#7f7f7f").encode(
+        x="week:T", y="queries:Q")
+    future = alt.Chart(lines).mark_line(strokeDash=[6, 4]).encode(
+        x="week:T", y="queries:Q",
+        color=alt.Color("scenario:N", title="Scenario",
+                        scale=alt.Scale(domain=list(scen.values()), range=["#2ca02c", "#ff7f0e", "#d62728"])),
+        tooltip=["scenario", alt.Tooltip("week:T", title="week starting"),
+                 alt.Tooltip("queries:Q", format=",.0f")])
+    st.altair_chart(actual + quiet + future)
+    if skip_quiet and fc["weeks_quiet"]:
+        st.caption(f"Grey crosses mark {fc['weeks_quiet']} unusually quiet week(s) left out of the forecast.")
+
+    plan = pd.DataFrame({"weeks ahead": [4, 8],
+                         **{scen[k]: [int(round(fcast[k].iloc[3])), int(round(fcast[k].iloc[7]))] for k in scen}})
+    st.dataframe(plan, hide_index=True)
+
+    with st.expander("How well would each scenario have done recently?"):
+        st.dataframe(pd.DataFrame({"scenario": [scen[k] for k in fc["errors"]],
+                                   "average error": [f"{v:.0%}" for v in fc["errors"].values()]}),
+                     hide_index=True)
+        st.caption(f"Based on {fc['n_checks']} past forecasts, 1 to 4 weeks ahead. A backtest only judges the "
+                   "past. It cannot tell whether growth is about to level off, so don't treat the lowest "
+                   "error as the winner.")

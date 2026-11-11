@@ -1,0 +1,18 @@
+# DRAFT made by Shadow AI Guard. Read this before using it.
+# - It blocks every device that uses your Pi-hole for DNS, personal and work accounts alike.
+# - It does nothing for browsers with Secure DNS turned on, which skip Pi-hole.
+# - Check the Query Log after adding rules, and remove any rule that breaks real work.
+# - Review each tool first. Ratings are advice; blocking is your organization's decision.
+
+copilot.github.com
+cursor.com
+cursor.sh
+deepseek.com
+gamma.app
+githubcopilot.com
+grok.com
+meta.ai
+mistral.ai
+otter.ai
+perplexity.ai
+x.ai

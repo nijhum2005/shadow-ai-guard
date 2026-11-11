@@ -1,0 +1,18 @@
+# DRAFT made by Shadow AI Guard. Read this before using it.
+# - It blocks every device that uses your Pi-hole for DNS, personal and work accounts alike.
+# - It does nothing for browsers with Secure DNS turned on, which skip Pi-hole.
+# - Check the Query Log after adding rules, and remove any rule that breaks real work.
+# - Review each tool first. Ratings are advice; blocking is your organization's decision.
+
+docker exec pihole pihole --regex '(\.|^)copilot\.github\.com$'
+docker exec pihole pihole --regex '(\.|^)cursor\.com$'
+docker exec pihole pihole --regex '(\.|^)cursor\.sh$'
+docker exec pihole pihole --regex '(\.|^)deepseek\.com$'
+docker exec pihole pihole --regex '(\.|^)gamma\.app$'
+docker exec pihole pihole --regex '(\.|^)githubcopilot\.com$'
+docker exec pihole pihole --regex '(\.|^)grok\.com$'
+docker exec pihole pihole --regex '(\.|^)meta\.ai$'
+docker exec pihole pihole --regex '(\.|^)mistral\.ai$'
+docker exec pihole pihole --regex '(\.|^)otter\.ai$'
+docker exec pihole pihole --regex '(\.|^)perplexity\.ai$'
+docker exec pihole pihole --regex '(\.|^)x\.ai$'

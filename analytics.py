@@ -259,3 +259,73 @@ def what_if_block(s, d, devices, rt, blocked, min_group=MIN_GROUP):
         "by_department": shown[cols].sort_values("usage_blocked", ascending=False).reset_index(),
         "hidden": hidden,
     }
+
+# ---------- usage forecast ----------
+QUIET_FRACTION = 0.5   # a week under half of anything seen before counts as quiet (holidays, outage)
+RECENT = 4             # how many recent weeks the forecasts look at
+DAMPING = 0.8          # each extra week, the recent growth keeps 80% of its strength
+MIN_WEEKS = 6          # fewer usable weeks than this and no forecast is shown
+
+
+def weekly_usage(sightings):
+    """Weekly AI queries, Monday to Sunday. Incomplete weeks are dropped. A week far below
+    anything seen before is flagged as quiet, so holidays do not look like a collapse."""
+    day = sightings.groupby(sightings["hour"].dt.normalize())["query_count"].sum()
+    day = day.reindex(pd.date_range(day.index.min(), day.index.max())).fillna(0)
+    monday = day.index - pd.to_timedelta(day.index.weekday, unit="D")
+    w = day.groupby(monday).agg(queries="sum", days="count")
+    w = w[w["days"] == 7].drop(columns="days")
+    w.index.name = "week"
+    w["quiet"] = w["queries"] < QUIET_FRACTION * w["queries"].cummax().shift(1)
+    return w.reset_index()
+
+
+def _flat(y, h):
+    return np.full(h, y[-RECENT:].mean())
+
+
+def _trend(y, h):
+    z = y[-RECENT:]
+    slope, start = np.polyfit(np.arange(len(z)), z, 1)
+    return np.maximum(start + slope * (len(z) - 1 + np.arange(1, h + 1)), 0)
+
+
+def _damped(y, h):
+    z = y[-RECENT:]
+    slope = np.polyfit(np.arange(len(z)), z, 1)[0]
+    return np.maximum(y[-1] + slope * np.cumsum(DAMPING ** np.arange(1, h + 1)), 0)
+
+
+METHODS = {"flat": _flat, "damped": _damped, "trend": _trend}
+
+
+def forecast_backtest(y, origins=5, max_h=4):
+    """Pretend to forecast from each of the most recent weeks, then compare with what happened."""
+    errors = {m: [] for m in METHODS}
+    for i in range(max(RECENT, len(y) - origins), len(y)):
+        h = min(max_h, len(y) - i)
+        for m, fn in METHODS.items():
+            errors[m] += list(np.abs(fn(y[:i], h) - y[i:i + h]) / y[i:i + h])
+    return {m: float(np.mean(e)) for m, e in errors.items()}, len(errors["flat"])
+
+
+def forecast_usage(sightings, horizon=8, drop_quiet=True):
+    """Three scenarios for weekly AI queries. Returns None when there is too little data.
+
+    flat   = usage stays at the average of the last 4 normal weeks
+    damped = recent growth continues but fades out
+    trend  = recent growth continues at the same pace
+    These are a planning range, not a prediction: a backtest can only judge the past.
+    """
+    w = weekly_usage(sightings)
+    used = w[~w["quiet"]] if drop_quiet else w
+    y = used["queries"].to_numpy(float)
+    if len(y) < MIN_WEEKS or (y[-RECENT:] <= 0).any():
+        return None
+    weeks = pd.date_range(w["week"].max() + pd.Timedelta(days=7), periods=horizon, freq="7D")
+    fc = pd.DataFrame({"week": weeks, **{m: fn(y, horizon) for m, fn in METHODS.items()}})
+    errs, n = forecast_backtest(y)
+    return {"weekly": w, "forecast": fc, "errors": errs, "n_checks": n,
+            "recent_level": float(y[-RECENT:].mean()),
+            "growth_recent": [float(g) for g in np.diff(y[-RECENT:]) / y[-RECENT:-1]],
+            "weeks_used": len(y), "weeks_quiet": int(w["quiet"].sum())}
