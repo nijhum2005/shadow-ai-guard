@@ -18,11 +18,15 @@ Employees paste company data into ChatGPT, Claude, Copilot and other AI tools. E
 | Local detector API that logs types only, never the text | Working |
 | Chrome extension: warns on paste, "redact and continue" | Working (tested on ChatGPT) |
 | Dashboard (Streamlit, synthetic demo data) | Working |
-| Risk scoring framework | Built; 3 of 32 services rated, 2 fully vetted |
+| Risk scoring | Built; 15 of 32 services fully rated, covering about 90% of demo usage |
 | Hardening: private device key, detector service limited to the extension | Done |
-| Analytics: department risk, anomalies, what-if simulator, forecast | Planned |
-| Policy automation: Pi-hole block lists, policy draft | Planned |
+| Analytics: department risk, anomalies, training effect, what-if simulator, usage forecast | Working |
+| Policy engine: Pi-hole block list draft from ratings and approvals | Working (draft files only; a person applies them) |
 | ML detection, upload checks, source-code detection | Planned |
+| Business-plan ratings and approved-plan decisions | Planned |
+| Acceptable-use policy draft | Planned |
+| Live multi-device data path | Planned |
+| Monthly manager report | Planned |
 
 A real finding from testing: the Windows DNS cache importer found GitHub Copilot running inside VS Code, a tool the user had not thought of as "AI usage".
 

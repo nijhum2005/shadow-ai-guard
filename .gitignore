@@ -224,3 +224,5 @@ pihole/.env
 pihole/etc-pihole/
 !risk_factors.csv
 settings.local.json
+!decisions.csv
+policy_out/
