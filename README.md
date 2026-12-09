@@ -1,150 +1,430 @@
 # Shadow AI Guard
 
-A free, open-source tool that shows small organizations which AI tools their people use, and warns them before sensitive data is pasted into those tools.
+**A free, open-source, self-hosted tool that helps small organisations discover AI usage and prevent sensitive information from being pasted into AI tools.**
 
-## Why this exists
+Shadow AI Guard helps organisations understand which AI services are being accessed across their network and detect potentially sensitive information before it is shared through supported browser-based AI tools.
 
-Employees paste company data into ChatGPT, Claude, Copilot and other AI tools. Enterprise products that catch this cost tens of thousands per year, so schools, clinics, NGOs and small businesses have no visibility. This project aims to be a free, self-hosted, privacy-respecting alternative.
+The project combines cybersecurity, data analytics and privacy-focused monitoring in one lightweight solution.
 
-## Status
+## Why Shadow AI Guard?
 
-| Part | Status |
+Employees increasingly use tools such as ChatGPT, Claude, Microsoft Copilot and Gemini in their everyday work. However, organisations may not know which tools are being used or whether sensitive information is being shared with them.
+
+Enterprise security products can be expensive and difficult for smaller organisations to deploy. Schools, clinics, NGOs and small businesses need more accessible ways to understand and manage AI-related risks.
+
+Shadow AI Guard aims to provide a free, open-source alternative that organisations can host and operate themselves.
+
+## Features and project status
+
+| Feature | Status |
 |---|---|
-| AI service database (32 services) and domain matcher | Working |
-| Realistic synthetic DNS log generator | Working |
-| DNS log import: Pi-hole export and Windows DNS cache snapshot | Working |
-| Usage report: top services, busiest hours, new services | Working |
-| Sensitive-data detector (keys, tokens, passwords, emails, cards) with precision and recall evaluation | Working |
-| Local detector API that logs types only, never the text | Working |
-| Chrome extension: warns on paste, "redact and continue" | Working (tested on ChatGPT) |
-| Dashboard (Streamlit, synthetic demo data) | Working |
-| Risk scoring | Built; 15 of 32 services fully rated, covering about 90% of demo usage |
-| Hardening: private device key, detector service limited to the extension | Done |
-| Analytics: department risk, anomalies, training effect, what-if simulator, usage forecast | Working |
-| Policy engine: Pi-hole block list draft from ratings and approvals | Working (draft files only; a person applies them) |
-| ML detection, upload checks, source-code detection | Planned |
-| Business-plan ratings and approved-plan decisions | Planned |
-| Acceptable-use policy draft | Planned |
-| Live multi-device data path | Planned |
-| Monthly manager report | Planned |
-
-A real finding from testing: the Windows DNS cache importer found GitHub Copilot running inside VS Code, a tool the user had not thought of as "AI usage".
+| AI service database and domain matcher | Working |
+| Synthetic DNS log generator | Working |
+| DNS log ingestion and duplicate-import protection | Working |
+| AI service usage reports | Working |
+| Sensitive-data detection | Working |
+| Email, password, token and payment-card detection | Working |
+| Local detector API | Working |
+| Detection metadata logging without storing pasted text | Working |
+| Chrome/Edge extension for paste warnings | Working; tested on ChatGPT |
+| Sensitive-text redaction | Working |
+| Supported text-file upload scanning | Implemented; broader testing needed |
+| Streamlit dashboard | Working with synthetic data |
+| Risk scoring | Implemented |
+| Department risk analytics | Working |
+| Anomaly detection | Working |
+| Training-effect analysis | Working with synthetic data |
+| What-if risk simulator | Working |
+| Usage forecasting | Working |
+| Policy engine and Pi-hole block-list drafts | Working; manual application required |
+| Monthly HTML reporting | Implemented; further end-to-end verification needed |
+| Acceptable-use policy document generation | Implemented; further end-to-end verification needed |
+| ML-assisted detection | Planned |
+| Broader file-format support | Planned |
+| Business-plan risk ratings | Planned |
+| Live multi-device deployment | Planned |
 
 ## How it works
 
-```
-DNS log -> matcher -> hashed devices + hourly counts -> DuckDB -> report
+Shadow AI Guard has two main data flows.
 
-Pasted text -> Chrome extension -> local detector API -> warning / redaction
-                                                      -> detections log (types only)
+**1. AI usage discovery**
+
+```text
+DNS Logs
+   |
+   v
+AI Domain Matcher
+   |
+   v
+Hashed Device Identifiers
+   |
+   v
+Hourly Usage Aggregation
+   |
+   v
+DuckDB Database
+   |
+   v
+Analytics and Dashboard
 ```
 
-## Quick start (Windows)
+**2. Sensitive-data detection**
 
+```text
+Text Pasted into an AI Website
+   |
+   v
+Browser Extension
+   |
+   v
+Local Detector API
+   |
+   v
+Sensitive-data Detection
+   |
+   +----> Warning
+   |
+   +----> Redaction
+   |
+   v
+Detection Metadata Stored
 ```
+
+The detector records finding metadata rather than the original pasted content.
+
+## Technology stack
+
+| Area | Technology |
+|---|---|
+| Programming language | Python |
+| API | FastAPI |
+| Database | DuckDB |
+| Data analysis | Pandas |
+| Dashboard | Streamlit |
+| Browser extension | JavaScript, Chrome Extension Manifest V3 |
+| DNS monitoring | Pi-hole, Windows DNS cache |
+| Containerisation | Docker and Docker Compose |
+| Machine learning | Scikit-learn (installed; ML detection planned) |
+
+## Quick start — Windows
+
+### Requirements
+
+- Python 3.12 or later
+- Git
+- Google Chrome or Microsoft Edge
+
+### 1. Clone the repository
+
+```powershell
 git clone https://github.com/nijhum2005/shadow-ai-guard.git
 cd shadow-ai-guard
+```
+
+### 2. Create a virtual environment
+
+```powershell
 python -m venv .venv
 .venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+```powershell
 pip install -r requirements.txt
+```
+
+### 4. Generate local settings
+
+```powershell
 python make_settings.py
 ```
 
-**1. Usage report with synthetic data**
+This creates `settings.local.json`, which contains local configuration and a private device key.
 
-```
+Do not commit this file or share its contents.
+
+## Running the project
+
+### 1. Generate synthetic DNS data
+
+Generate a demonstration DNS log:
+
+```powershell
 python make_fake_log.py
+```
+
+Import the generated data:
+
+```powershell
 python ingest.py
+```
+
+Generate a usage report:
+
+```powershell
 python report.py
 ```
 
-**2. Detector tests**
+The demonstration dataset is synthetic. It does not represent real employee activity.
 
-```
+### 2. Run detector tests
+
+```powershell
 python try_detector.py
 python eval_detector.py
 ```
 
-**3. Detector API and browser extension**
+Additional tests:
 
-Load the extension first: open `chrome://extensions`, turn on Developer mode, click Load unpacked, and choose the `extension` folder. Copy the extension's ID and add it to `settings.local.json` (created by `python make_settings.py`):
-
-```
-{
-  "device_key": "(generated for you, leave as is)",
-  "extension_id": "paste-the-id-here"
-}
+```powershell
+python try_risk.py
+python try_policy.py
+python try_forecast.py
+python try_matcher.py
 ```
 
-Then start the service:
+The detector evaluation uses a small, manually prepared dataset. Its results should not be interpreted as guaranteed real-world detection accuracy.
 
-```
-uvicorn api:app --host 127.0.0.1 --port 8765
-```
+### 3. Start the detector API
 
-Paste fake sensitive text into an AI site to see the warning.
+Open a terminal and run:
 
-**4. Dashboard with demo data**
-
-```
-python make_demo_data.py
-streamlit run dashboard.py --server.address 127.0.0.1 --server.port 8600
+```powershell
+uvicorn api:app --host 127.0.0.1 --port 8766
 ```
 
-**4. Dashboard with demo data**
+The API will be available at:
 
-```
-python make_demo_data.py
-streamlit run dashboard.py --server.address 127.0.0.1 --server.port 8600
+`http://127.0.0.1:8766`
+
+Interactive API documentation:
+
+`http://127.0.0.1:8766/docs`
+
+Keep this terminal running while using the browser extension.
+
+### 4. Install the browser extension
+
+1. Open `chrome://extensions` or `edge://extensions`.
+2. Enable **Developer mode**.
+3. Select **Load unpacked**.
+4. Select the `extension` folder inside the project.
+5. Open the extension's options page to configure its department.
+
+The extension checks supported pasted text and supported text-file uploads before allowing the website to process them.
+
+When sensitive information is detected, the user can review the warning and available actions.
+
+### 5. Start the dashboard
+
+Open another terminal, activate the virtual environment and run:
+
+```powershell
+streamlit run dashboard.py --server.address 127.0.0.1 --server.port 8601
 ```
 
-```
-uvicorn api:app --host 127.0.0.1 --port 8765
+Open the dashboard:
+
+`http://127.0.0.1:8601`
+
+The dashboard presents AI usage analytics and risk insights using demonstration data.
+
+## Docker deployment
+
+The repository includes a Dockerfile and Docker Compose configuration.
+
+Make sure Docker Desktop is running, then execute:
+
+```powershell
+docker compose up -d --build
 ```
 
-Then open `chrome://extensions`, turn on Developer mode, click Load unpacked, and choose the `extension` folder. Paste fake sensitive text into an AI site to see the warning.
+Check the running containers:
 
-## Using Pi-hole as the data source
-
+```powershell
+docker compose ps
 ```
+
+Stop the containers:
+
+```powershell
+docker compose down
+```
+
+The current Compose configuration exposes the detector API on port `8765` and the dashboard on port `8600`. The browser extension's current API configuration uses port `8766`, so the extension and Docker deployment require matching port configuration before they can be used together.
+
+## Using Pi-hole as a DNS source
+
+Shadow AI Guard can use Pi-hole query logs as a source of AI service usage information.
+
+Move into the Pi-hole directory:
+
+```powershell
 cd pihole
-# create pihole/.env containing: PIHOLE_PASSWORD=your-password
+```
+
+Create a `.env` file containing your local Pi-hole password:
+
+```text
+PIHOLE_PASSWORD=your-password
+```
+
+Start Pi-hole:
+
+```powershell
 docker compose up -d
+```
+
+Return to the project root:
+
+```powershell
 cd ..
+```
+
+Export DNS query data:
+
+```powershell
 docker exec pihole pihole-FTL sqlite3 -csv -header /etc/pihole/pihole-FTL.db "SELECT datetime(timestamp,'unixepoch','localtime') AS timestamp, client, domain FROM queries ORDER BY timestamp" | Out-File -Encoding utf8 pihole_log.csv
-python ingest.py pihole_log.csv pihole.duckdb
-python report.py pihole.duckdb
 ```
 
-## Using the Windows DNS cache (snapshot)
+**Note:** Keep exported DNS logs private. They may contain information about devices and browsing activity.
 
+## Using the Windows DNS cache
+
+Windows DNS cache snapshots can also provide DNS observations.
+
+Run PowerShell:
+
+```powershell
+Get-DnsClientCache |
+Select-Object Entry, Name, Type, TimeToLive |
+Export-Csv dns_cache.csv -NoTypeInformation -Encoding UTF8
 ```
-Get-DnsClientCache | Select-Object Entry, Name, Type, TimeToLive | Export-Csv dns_cache.csv -NoTypeInformation -Encoding UTF8
+
+Then run:
+
+```powershell
 python ingest_dns_cache.py
-python report.py real_ai.duckdb
 ```
 
-The cache only holds recent lookups, so this is a snapshot, not a full history.
+The Windows DNS cache contains recent lookups rather than a complete history. Therefore, this method provides a snapshot, not continuous monitoring.
+
+## Analytics and risk insights
+
+Shadow AI Guard explores several ways of turning AI usage data into actionable security insights.
+
+### Department risk index
+
+Combines AI tool risk with the sensitive-paste rate to estimate department-level risk.
+
+The current demonstration uses a 60% tool-risk and 40% sensitive-paste weighting.
+
+These weights are design choices, not scientifically established universal risk values.
+
+### Anomaly detection
+
+Identifies device-hours with unusually high DNS query activity compared with the expected activity for that hour.
+
+The demonstration dataset includes four deliberately planted activity spikes. The detector identifies these spikes in the synthetic evaluation.
+
+This demonstrates the detection method, not its accuracy in a real organisation.
+
+### Training-effect analysis
+
+Compares sensitive pastes per 1,000 queries before and after a simulated staff training date.
+
+The demonstration includes a deliberately planted reduction in sensitive-paste activity.
+
+Because the dataset is synthetic and does not include a control group, the result cannot establish that staff training causes a reduction in real-world data leaks.
+
+### Usage forecasting
+
+Uses historical AI service activity to estimate future usage patterns.
+
+The forecasting module includes checks for different trends, short histories and incomplete weeks.
+
+### What-if risk simulator
+
+Allows organisations to explore how changes in AI service restrictions and approvals could affect their risk profile.
 
 ## Privacy by design
 
-- Raw IP addresses are never stored in the usage database, only scrambled IDs (HMAC with a private key kept in `settings.local.json`, which is never committed)
-- Usage is aggregated per device, service and hour
-- The detections log has no column that could hold pasted text
-- The dashboard shows per-device averages by department and hides departments with fewer than 5 devices; there are no per-person rankings
-- Everything runs locally, and the detector service only accepts calls from the extension
-- The Unusual activity view lists scrambled device IDs so an administrator can investigate a spike. Everything else is shown by department.
+Privacy is a core design principle of Shadow AI Guard.
 
-## Known limits
+- Raw IP addresses are not stored in the usage database.
+- Device identifiers are hashed using HMAC with a private key stored locally.
+- Usage data is aggregated by device, service and hour.
+- The detector records finding types and metadata rather than original pasted text.
+- Department-level reporting avoids exposing individual employee rankings.
+- Departments with fewer than five devices are hidden in relevant dashboard views.
+- The project is designed to run locally and be self-hosted.
 
-- DNS shows that a service was contacted, not how much data was sent
-- A browser with Secure DNS turned on bypasses DNS logging
-- The extension checks pasted text only, not typing, drag and drop or file uploads; "Paste anyway" is always possible, and if the service is off, pastes go through
-- The detector uses pattern rules and can miss unusual secrets; its accuracy figures come from a small hand-written set
-- The dashboard shows synthetic demo data
+The unusual-activity view uses scrambled device identifiers where device-level investigation is necessary.
 
-Department risk index. Combines tool risk (60%) with each department’s sensitive-paste rate compared with the organisation average (40%), both per query so large and small departments compare fairly. In the demo data departments land close together (about 61 to 66 out of 100), with IT highest and Admin lowest. Where it can mislead: tool scores rate free personal plans, so tool risk is high everywhere and compresses the differences; the 60/40 weights are a judgement call; departments near the 5-device minimum swing easily; and pastes per query and pastes per device rank departments differently.
+## Known limitations
 
-Anomaly detection. Flags device-hours with far more queries than normal for that hour of the day. On the demo data it finds all 4 planted 2 am spikes with 0 false alarms. Where it can mislead: the spikes were planted by the same person who wrote the detector, and they are huge (about 140 queries in one hour against a normal 0.25), so this is an easy test. Real anomalies will be subtler. The 15-spread threshold sits in a wide safe range, since anything from 10 to 40 gives the same result, but a lower threshold such as 9 starts flagging a heavy user, and one above 41 misses a spike. The baseline is the same for every device, so a naturally heavy user can look unusual. A per-device baseline would be the next improvement. This is also the one view that lists individual devices, by scrambled ID only.
+Shadow AI Guard is an evolving prototype. It is not a certified enterprise DLP or CASB solution.
 
-Training effect. Compares sensitive pastes per 1,000 queries before and after the staff training date, with a 95% range from the paste counts. On the demo data the rate fell from 22.2 to 13.3 (−40%, range −44% to −36%), matching the planted effect, and leaving out the school holidays changed it by only one point. The rate was flat before training (22.3 then 22.0). Where it can mislead: there is no control group, because everyone was trained on the same day, so anything else that changed that day would be credited to training. The effect was planted in synthetic data, so this shows the method recovers a known effect, not that real training works. It counts only pastes the detector catches. The range assumes pastes are independent, and in real data repeat pastes from the same person would make it too narrow. Holiday behaviour in a real organisation may also differ from normal behaviour in ways this doesn’t capture.
+- DNS logs show that a service was contacted, not what information was exchanged.
+- Secure DNS, VPNs and other network configurations may reduce DNS visibility.
+- The browser extension scans pasted text and supported text-file uploads.
+- Unsupported file types and files larger than 1 MB are blocked rather than scanned.
+- File upload behaviour has not been verified across every supported AI website.
+- If the local detector API is unavailable, paste and file-upload attempts are blocked.
+- Users may still choose to proceed when a warning provides a continue option.
+- Pattern-based detection can miss unusual or previously unseen sensitive information.
+- Evaluation results are based on a small, manually prepared dataset.
+- Synthetic dashboard results are demonstrations, not evidence of actual organisational activity.
+- The Windows DNS cache provides only a snapshot of recent DNS lookups.
+- The current project does not provide complete live monitoring across every device and application.
+
+## Roadmap
+
+- [x] Build an AI service database and domain matcher.
+- [x] Generate synthetic DNS datasets.
+- [x] Import and aggregate DNS usage data.
+- [x] Develop sensitive-data detection and redaction.
+- [x] Build a local detector API.
+- [x] Develop a browser extension for paste warnings.
+- [x] Build a Streamlit analytics dashboard.
+- [x] Implement AI service risk scoring.
+- [x] Develop anomaly detection and usage forecasting.
+- [x] Build a policy engine for proposed DNS restrictions.
+- [ ] Implement ML-assisted sensitive-data detection.
+- [ ] Expand file-format support.
+- [ ] Improve browser compatibility testing.
+- [ ] Expand business-plan risk ratings.
+- [ ] Implement and test a live multi-device deployment.
+- [ ] Improve deployment and operational documentation.
+
+## A real discovery during development
+
+During testing, the Windows DNS cache importer identified GitHub Copilot activity associated with VS Code.
+
+This highlighted an important challenge: AI usage does not always happen through obvious AI websites. AI capabilities can be embedded inside everyday development tools and applications.
+
+Discovering these less-obvious services is one of the problems Shadow AI Guard aims to address.
+
+## Contributing
+
+Contributions, suggestions and feedback are welcome.
+
+If you would like to contribute:
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes.
+4. Test your changes.
+5. Submit a pull request.
+
+## Disclaimer
+
+Shadow AI Guard is an open-source learning and development project. It is provided as-is and should not be relied upon as the sole security control for protecting sensitive organisational information.
+
+Organisations should assess their own security, privacy, legal and compliance requirements before deploying it.
+
+## Licence
+
+This project is open source. See the repository's licence file for the applicable terms.
