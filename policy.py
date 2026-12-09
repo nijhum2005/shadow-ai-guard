@@ -36,10 +36,18 @@ def load_decisions(path="decisions.csv"):
 
 
 def decide(ratings, decisions):
-    """One decision per tool: Approved, Block, Restrict, Allow or Review."""
+    """One decision per tool: Approved, Block, Restrict, Allow or Review.
+
+    A tool with an approved_plan is Approved. Its risk score then comes from the row named after
+    that plan in risk_factors.csv (for example "ChatGPT Business"), because the free plan's score
+    describes a different product. Rows that only describe an approved plan are not listed as tools.
+    """
+    plan_names = set(decisions["approved_plan"].astype(str).str.strip()) - {""}
+    plan_scores = ratings.set_index("service")["risk_score"]
     d = ratings[["service", "recommendation", "risk_score", "vetted"]].merge(
         decisions[["service", "approved_plan"]], on="service", how="left")
     d["approved_plan"] = d["approved_plan"].fillna("").astype(str).str.strip()
+    d = d[~d["service"].isin(plan_names)].copy()        # plan rows are not tools of their own
 
     def pick(row):
         if row["approved_plan"]:
@@ -47,7 +55,10 @@ def decide(ratings, decisions):
         return {"Block": "Block", "Restrict": "Restrict", "Allow": "Allow"}.get(row["recommendation"], "Review")
 
     d["decision"] = d.apply(pick, axis=1)
-    return d
+    on_plan = d["approved_plan"].map(plan_scores)       # score of the approved plan, if it has a row
+    d["risk_score"] = on_plan.where((d["decision"] == "Approved") & on_plan.notna(), d["risk_score"])
+    d["risk_score"] = d["risk_score"].astype(int)
+    return d.reset_index(drop=True)
 
 
 def regex_for(domain):

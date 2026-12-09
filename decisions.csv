@@ -1,33 +1,6 @@
 service,approved_plan,evidence_url,notes
-ChatGPT,,,
-Claude,,,
-Perplexity,,,
-GitHub Copilot,,,
-Midjourney,,,
-Gemini,,,
-Microsoft Copilot,,,
-Meta AI,,,
-DeepSeek,,,
-Grok,,,
-Mistral Le Chat,,,
-Character.AI,,,
-Poe,,,
-Hugging Face,,,
-Cursor,,,
-Windsurf,,,
-Replit,,,
-Tabnine,,,
-Bolt,,,
-Lovable,,,
-Otter.ai,,,
-Fireflies,,,
-Grammarly,,,
-QuillBot,,,
-Jasper,,,
-Copy.ai,,,
-Gamma,,,
-ElevenLabs,,,
-Suno,,,
-Runway,,,
-Leonardo.ai,,,
-Ideogram,,,
+ChatGPT,ChatGPT Business,https://openai.com/index/business-data/,work accounts only; no training by default
+Claude,Claude Team,https://privacy.claude.com/en/articles/7996868-how-long-do-you-store-my-organization-s-data,work accounts only; Team has no custom retention
+Gemini,Gemini Workspace,https://knowledge.workspace.google.com/admin/generative-ai/generative-ai-in-google-workspace-privacy-hub,Workspace accounts only; set retention in Admin Console
+Microsoft Copilot,Microsoft 365 Copilot,https://learn.microsoft.com/copilot/microsoft-365/enterprise-data-protection,sign in with work account; set retention in Purview
+Grammarly,Grammarly Business,https://support.grammarly.com/hc/en-us/articles/25555503115277,admin must turn off Product Improvement and Training first

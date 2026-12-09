@@ -1,0 +1,15 @@
+
+services:
+  detector:
+    build: .
+    command: uvicorn api:app --host 0.0.0.0 --port 8765
+    ports:
+      - "127.0.0.1:8765:8765"
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    command: streamlit run dashboard.py --server.address 0.0.0.0 --server.port 8600
+    ports:
+      - "127.0.0.1:8600:8600"
+    restart: unless-stopped

@@ -39,7 +39,7 @@ def load_labels(path, mtime):
         con.close()
 # ---------- sidebar ----------
 st.sidebar.title("Shadow AI Guard")
-path = st.sidebar.text_input("Database file", "demo.duckdb")
+path = st.sidebar.text_input("Database file", "live.duckdb")
 days = st.sidebar.radio("Time window", [7, 30, 90], index=1, format_func=lambda d: f"Last {d} days")
 st.sidebar.caption(f"Departments with fewer than {a.MIN_GROUP} devices are hidden to protect privacy.")
 
@@ -63,6 +63,11 @@ st.title("AI usage and data-leak risk")
 st.caption(f"{start:%d %b %Y} to {end:%d %b %Y}  |  source: {path}")
 if path == "demo.duckdb":
     st.info("This page is showing synthetic demo data, not a real organization.")
+elif path == "live.duckdb":
+    st.info(
+        "This database currently contains synthetic DNS test records "
+        "from fake_dns_log.csv. It is not yet connected to a real network."
+    )
 
 k = a.kpis(s, d)
 c1, c2, c3, c4, c5 = st.columns(5)

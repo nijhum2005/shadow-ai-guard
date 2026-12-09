@@ -1,5 +1,5 @@
 // Talks to the local Shadow AI Guard service. Pages never call it directly.
-const API_URL = "http://127.0.0.1:8765/scan";
+const API_URL = "http://127.0.0.1:8766/scan";
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type !== "scan") return;

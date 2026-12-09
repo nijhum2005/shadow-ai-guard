@@ -226,3 +226,5 @@ pihole/etc-pihole/
 settings.local.json
 !decisions.csv
 policy_out/
+# Generated monthly reports (may contain organisational data)
+report_*.html

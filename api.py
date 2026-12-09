@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from detector import scan, redact
 from matcher import load_services, build_lookup, find_service
 
-DB_PATH = "detections.duckdb"
+DB_PATH = "live.duckdb"
 LOOKUP = build_lookup(load_services())
 
 # The /docs test page on this same service is also allowed.

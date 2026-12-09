@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+*.pyc
+*.duckdb
+.env
+settings.local.json
+policy_out/
+report_*.html
+pihole/
+*.csv
+!decisions.csv
+!risk_factors.csv

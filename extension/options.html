@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Shadow AI Guard settings</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    input, button { font: inherit; padding: 6px 10px; }
+    .note { color: #666; font-size: 13px; }
+    #saved { color: #2b7a4b; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <h2>Shadow AI Guard</h2>
+  <p>Which department is this computer used by?</p>
+  <input id="department" maxlength="40" placeholder="for example: Finance">
+  <button id="save">Save</button><span id="saved"></span>
+  <p class="note">Used only to group warnings by department in the dashboard. It is never tied to a person.
+     Departments with fewer than 5 devices are hidden there.</p>
+  <script src="options.js"></script>
+</body>
+</html>

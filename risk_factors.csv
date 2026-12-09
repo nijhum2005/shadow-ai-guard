@@ -31,3 +31,8 @@ Suno,audio,US,,,,,,,
 Runway,image,US,,,,,,,
 Leonardo.ai,image,AU,3,3,,3,https://conductatlas.com/platform/leonardo-ai/leonardo-ai-privacy-policy/,2026-11-07,free plan: generations public by default and trained on with unclear opt-out (email only); retention vague; breach history not checked
 Ideogram,image,CA,,,,,,,
+ChatGPT Business,chatbot,US,2,0,2,1,https://openai.com/index/business-data/,2026-11-12,business plan: no training by default; admin retention control for qualifying orgs; DPA available; same vendor breach history as free plan
+Claude Team,chatbot,US,2,0,2,2,https://privacy.claude.com/en/articles/7996868-how-long-do-you-store-my-organization-s-data,2026-11-12,Team plan: no training by default under Commercial Terms; chats kept until deleted then removed within 30 days; no custom retention or audit logs on Team
+Gemini Workspace,chatbot,US,1,0,1,1,https://knowledge.workspace.google.com/admin/generative-ai/generative-ai-in-google-workspace-privacy-hub,2026-11-12,Workspace account: not used for training without permission; admin sets retention from 90 days to indefinite; admin console controls
+Microsoft 365 Copilot,chatbot,US,1,0,1,1,https://learn.microsoft.com/copilot/microsoft-365/enterprise-data-protection,2026-11-12,work account with Entra sign-in: not used to train foundation models; DPA applies; retention set by admin in Purview
+Grammarly Business,writing,US,2,1,1,1,https://support.grammarly.com/hc/en-us/articles/25555503115277,2026-11-12,team accounts: Product Improvement and Training is ON at first and an admin must turn it off for the whole organisation; DPA for Business; retention terms unclear
