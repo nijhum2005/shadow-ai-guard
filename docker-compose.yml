@@ -5,6 +5,8 @@ services:
     command: uvicorn api:app --host 0.0.0.0 --port 8765
     ports:
       - "127.0.0.1:8765:8765"
+    volumes:
+      - ./live.duckdb:/app/live.duckdb
     restart: unless-stopped
 
   dashboard:
@@ -12,4 +14,6 @@ services:
     command: streamlit run dashboard.py --server.address 0.0.0.0 --server.port 8600
     ports:
       - "127.0.0.1:8600:8600"
+    volumes:
+      - ./live.duckdb:/app/live.duckdb
     restart: unless-stopped
