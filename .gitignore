@@ -228,3 +228,5 @@ settings.local.json
 policy_out/
 # Generated monthly reports (may contain organisational data)
 report_*.html
+*.backup
+backup/
