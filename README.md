@@ -1,18 +1,26 @@
 # Shadow AI Guard
 
-**A free, open-source, self-hosted tool that helps small organisations discover AI usage and prevent sensitive information from being pasted into AI tools.**
+**A free, open-source, self-hosted security tool that helps small organisations discover AI usage, monitor potential risks and prevent sensitive information from being shared with AI tools.**
 
-Shadow AI Guard helps organisations understand which AI services are being accessed across their network and detect potentially sensitive information before it is shared through supported browser-based AI tools.
+Shadow AI Guard gives organisations visibility into the AI services being accessed across their networks and helps detect sensitive information before it is submitted through supported browser-based AI websites.
 
-The project combines cybersecurity, data analytics and privacy-focused monitoring in one lightweight solution.
+Built around cybersecurity, data analytics and privacy-focused monitoring, the project aims to make AI security more accessible to small organisations that cannot afford expensive enterprise security solutions.
+
+---
 
 ## Why Shadow AI Guard?
 
-Employees increasingly use tools such as ChatGPT, Claude, Microsoft Copilot and Gemini in their everyday work. However, organisations may not know which tools are being used or whether sensitive information is being shared with them.
+Employees are increasingly using AI tools such as ChatGPT, Claude, Microsoft Copilot and Gemini in their everyday work.
 
-Enterprise security products can be expensive and difficult for smaller organisations to deploy. Schools, clinics, NGOs and small businesses need more accessible ways to understand and manage AI-related risks.
+But there is a problem: organisations often have little visibility into which AI services their employees are using or whether sensitive company information is being shared with them.
 
-Shadow AI Guard aims to provide a free, open-source alternative that organisations can host and operate themselves.
+Enterprise security products can be expensive and difficult for smaller organisations to deploy.
+
+Schools, clinics, NGOs and small businesses need more accessible ways to understand and manage these risks.
+
+**Shadow AI Guard was built to address this gap.**
+
+It provides a self-hosted approach to AI usage discovery, sensitive-data detection and risk analytics without requiring an expensive enterprise security platform.
 
 ## Features and project status
 
@@ -26,29 +34,31 @@ Shadow AI Guard aims to provide a free, open-source alternative that organisatio
 | Email, password, token and payment-card detection | Working |
 | Local detector API | Working |
 | Detection metadata logging without storing pasted text | Working |
-| Chrome/Edge extension for paste warnings | Working; tested on ChatGPT |
+| Chrome/Edge browser extension | Working; tested on ChatGPT |
 | Sensitive-text redaction | Working |
 | Supported text-file upload scanning | Implemented; broader testing needed |
 | Streamlit dashboard | Working with synthetic data |
-| Risk scoring | Implemented |
+| AI service risk scoring | Implemented |
 | Department risk analytics | Working |
-| Anomaly detection | Working |
+| Anomaly detection | Working with synthetic evaluation |
 | Training-effect analysis | Working with synthetic data |
 | What-if risk simulator | Working |
 | Usage forecasting | Working |
-| Policy engine and Pi-hole block-list drafts | Working; manual application required |
+| Policy engine and Pi-hole block-list drafts | Implemented; manual application required |
 | Monthly HTML reporting | Implemented; further end-to-end verification needed |
-| Acceptable-use policy document generation | Implemented; further end-to-end verification needed |
-| ML-assisted detection | Planned |
+| Acceptable-use policy generation | Implemented; further end-to-end verification needed |
 | Broader file-format support | Planned |
 | Business-plan risk ratings | Planned |
 | Live multi-device deployment | Planned |
+| Broader browser compatibility testing | Planned |
 
 ## How it works
 
 Shadow AI Guard has two main data flows.
 
-**1. AI usage discovery**
+### 1. AI usage discovery
+
+DNS logs are analysed to identify access to known AI services.
 
 ```text
 DNS Logs
@@ -69,7 +79,11 @@ DuckDB Database
 Analytics and Dashboard
 ```
 
-**2. Sensitive-data detection**
+The system matches DNS requests against its AI service database, processes device identifiers and aggregates usage information for reporting.
+
+### 2. Sensitive-data detection
+
+The browser extension checks supported text before it is submitted to supported AI websites.
 
 ```text
 Text Pasted into an AI Website
@@ -91,7 +105,11 @@ Sensitive-data Detection
 Detection Metadata Stored
 ```
 
-The detector records finding metadata rather than the original pasted content.
+When sensitive information is detected, the extension presents a warning and provides the available actions.
+
+The detector records finding types and metadata rather than storing the original pasted text.
+
+---
 
 ## Technology stack
 
@@ -102,10 +120,12 @@ The detector records finding metadata rather than the original pasted content.
 | Database | DuckDB |
 | Data analysis | Pandas |
 | Dashboard | Streamlit |
-| Browser extension | JavaScript, Chrome Extension Manifest V3 |
+| Browser extension | JavaScript |
+| Extension architecture | Chrome Extension Manifest V3 |
 | DNS monitoring | Pi-hole, Windows DNS cache |
 | Containerisation | Docker and Docker Compose |
-| Machine learning | Scikit-learn (installed; ML detection planned) |
+
+---
 
 ## Quick start — Windows
 
@@ -113,7 +133,8 @@ The detector records finding metadata rather than the original pasted content.
 
 - Python 3.12 or later
 - Git
-- Google Chrome or Microsoft Edge
+- Docker Desktop (for Docker deployment)
+- Google Chrome or Microsoft Edge (for the browser extension)
 
 ### 1. Clone the repository
 
@@ -143,7 +164,9 @@ python make_settings.py
 
 This creates `settings.local.json`, which contains local configuration and a private device key.
 
-Do not commit this file or share its contents.
+**Important:** Do not commit this file or share its contents.
+
+---
 
 ## Running the project
 
@@ -169,7 +192,9 @@ python report.py
 
 The demonstration dataset is synthetic. It does not represent real employee activity.
 
-### 2. Run detector tests
+### 2. Run detector and feature tests
+
+Run the sensitive-data detector tests:
 
 ```powershell
 python try_detector.py
@@ -217,6 +242,8 @@ The extension checks supported pasted text and supported text-file uploads befor
 
 When sensitive information is detected, the user can review the warning and available actions.
 
+The extension has been tested on ChatGPT. Broader browser and website compatibility testing is still required.
+
 ### 5. Start the dashboard
 
 Open another terminal, activate the virtual environment and run:
@@ -230,6 +257,8 @@ Open the dashboard:
 `http://127.0.0.1:8601`
 
 The dashboard presents AI usage analytics and risk insights using demonstration data.
+
+---
 
 ## Docker deployment
 
@@ -253,43 +282,62 @@ Stop the containers:
 docker compose down
 ```
 
-The current Compose configuration exposes the detector API on port `8765` and the dashboard on port `8600`. The browser extension's current API configuration uses port `8766`, so the extension and Docker deployment require matching port configuration before they can be used together.
+### Docker ports
+
+The Docker Compose configuration uses:
+
+| Component | Port |
+|---|---|
+| Detector API | 8766 |
+| Dashboard | 8600 |
+
+The browser extension also uses port `8766`, matching the Docker detector API configuration.
+
+The standalone Streamlit dashboard uses port `8601`.
+
+---
 
 ## Using Pi-hole as a DNS source
 
 Shadow AI Guard can use Pi-hole query logs as a source of AI service usage information.
 
-Move into the Pi-hole directory:
+### 1. Open the Pi-hole directory
 
 ```powershell
 cd pihole
 ```
 
-Create a `.env` file containing your local Pi-hole password:
+### 2. Create a `.env` file
+
+Add your local Pi-hole password:
 
 ```text
 PIHOLE_PASSWORD=your-password
 ```
 
-Start Pi-hole:
+Do not commit this file or share your password.
+
+### 3. Start Pi-hole
 
 ```powershell
 docker compose up -d
 ```
 
-Return to the project root:
+### 4. Return to the project root
 
 ```powershell
 cd ..
 ```
 
-Export DNS query data:
+### 5. Export DNS query data
 
 ```powershell
 docker exec pihole pihole-FTL sqlite3 -csv -header /etc/pihole/pihole-FTL.db "SELECT datetime(timestamp,'unixepoch','localtime') AS timestamp, client, domain FROM queries ORDER BY timestamp" | Out-File -Encoding utf8 pihole_log.csv
 ```
 
-**Note:** Keep exported DNS logs private. They may contain information about devices and browsing activity.
+**Privacy note:** Keep exported DNS logs private. They may contain information about devices and browsing activity.
+
+---
 
 ## Using the Windows DNS cache
 
@@ -311,6 +359,8 @@ python ingest_dns_cache.py
 
 The Windows DNS cache contains recent lookups rather than a complete history. Therefore, this method provides a snapshot, not continuous monitoring.
 
+---
+
 ## Analytics and risk insights
 
 Shadow AI Guard explores several ways of turning AI usage data into actionable security insights.
@@ -319,7 +369,10 @@ Shadow AI Guard explores several ways of turning AI usage data into actionable s
 
 Combines AI tool risk with the sensitive-paste rate to estimate department-level risk.
 
-The current demonstration uses a 60% tool-risk and 40% sensitive-paste weighting.
+The current demonstration uses:
+
+- 60% tool risk
+- 40% sensitive-paste rate
 
 These weights are design choices, not scientifically established universal risk values.
 
@@ -349,6 +402,8 @@ The forecasting module includes checks for different trends, short histories and
 
 Allows organisations to explore how changes in AI service restrictions and approvals could affect their risk profile.
 
+---
+
 ## Privacy by design
 
 Privacy is a core design principle of Shadow AI Guard.
@@ -363,9 +418,13 @@ Privacy is a core design principle of Shadow AI Guard.
 
 The unusual-activity view uses scrambled device identifiers where device-level investigation is necessary.
 
+---
+
 ## Known limitations
 
 Shadow AI Guard is an evolving prototype. It is not a certified enterprise DLP or CASB solution.
+
+The following limitations should be considered before deployment:
 
 - DNS logs show that a service was contacted, not what information was exchanged.
 - Secure DNS, VPNs and other network configurations may reduce DNS visibility.
@@ -380,6 +439,8 @@ Shadow AI Guard is an evolving prototype. It is not a certified enterprise DLP o
 - The Windows DNS cache provides only a snapshot of recent DNS lookups.
 - The current project does not provide complete live monitoring across every device and application.
 
+---
+
 ## Roadmap
 
 - [x] Build an AI service database and domain matcher.
@@ -392,12 +453,13 @@ Shadow AI Guard is an evolving prototype. It is not a certified enterprise DLP o
 - [x] Implement AI service risk scoring.
 - [x] Develop anomaly detection and usage forecasting.
 - [x] Build a policy engine for proposed DNS restrictions.
-- [ ] Implement ML-assisted sensitive-data detection.
 - [ ] Expand file-format support.
 - [ ] Improve browser compatibility testing.
 - [ ] Expand business-plan risk ratings.
 - [ ] Implement and test a live multi-device deployment.
 - [ ] Improve deployment and operational documentation.
+
+---
 
 ## A real discovery during development
 
@@ -406,6 +468,8 @@ During testing, the Windows DNS cache importer identified GitHub Copilot activit
 This highlighted an important challenge: AI usage does not always happen through obvious AI websites. AI capabilities can be embedded inside everyday development tools and applications.
 
 Discovering these less-obvious services is one of the problems Shadow AI Guard aims to address.
+
+---
 
 ## Contributing
 
@@ -419,12 +483,18 @@ If you would like to contribute:
 4. Test your changes.
 5. Submit a pull request.
 
+---
+
 ## Disclaimer
 
 Shadow AI Guard is an open-source learning and development project. It is provided as-is and should not be relied upon as the sole security control for protecting sensitive organisational information.
 
 Organisations should assess their own security, privacy, legal and compliance requirements before deploying it.
 
+---
+
 ## Licence
 
-This project is open source. See the repository's licence file for the applicable terms.
+Shadow AI Guard is licensed under the **MIT License**.
+
+See the [LICENSE](LICENSE) file for the full licence terms.

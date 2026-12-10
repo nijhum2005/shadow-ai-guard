@@ -2,9 +2,9 @@
 services:
   detector:
     build: .
-    command: uvicorn api:app --host 0.0.0.0 --port 8765
+    command: uvicorn api:app --host 0.0.0.0 --port 8766
     ports:
-      - "127.0.0.1:8765:8765"
+      - "127.0.0.1:8766:8766"
     volumes:
       - ./live.duckdb:/app/live.duckdb
     restart: unless-stopped

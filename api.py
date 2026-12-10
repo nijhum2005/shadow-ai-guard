@@ -21,8 +21,8 @@ LOOKUP = build_lookup(load_services())
 
 # The /docs test page on this same service is also allowed.
 ALLOWED_LOCAL = {
-    "http://127.0.0.1:8765",
-    "http://localhost:8765"
+    "http://127.0.0.1:8766",
+    "http://localhost:8766"
 }
 
 app = FastAPI(title="Shadow AI Guard detector")

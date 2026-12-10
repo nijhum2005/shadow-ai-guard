@@ -6,6 +6,7 @@ import streamlit as st
 import altair as alt
 
 import analytics as a
+from db import ensure_tables
 from risk import load_risk, score
 
 st.set_page_config(page_title="Shadow AI Guard", layout="wide")
@@ -42,7 +43,8 @@ st.sidebar.title("Shadow AI Guard")
 path = st.sidebar.text_input("Database file", "live.duckdb")
 days = st.sidebar.radio("Time window", [7, 30, 90], index=1, format_func=lambda d: f"Last {d} days")
 st.sidebar.caption(f"Departments with fewer than {a.MIN_GROUP} devices are hidden to protect privacy.")
-
+if path == "live.duckdb" and not os.path.exists(path):
+    ensure_tables(path)
 if not os.path.exists(path):
     st.error(f"I can't find '{path}'. Run `python make_demo_data.py` first.")
     st.stop()
