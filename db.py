@@ -6,7 +6,10 @@ import duckdb
 
 def ensure_tables(path="live.duckdb"):
     """Create the tables required for live DNS ingestion."""
-    con = duckdb.connect(path)
+    db_path = Path(path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
+    con = duckdb.connect(str(db_path))
     try:
         con.execute("""
             CREATE TABLE IF NOT EXISTS devices (
@@ -37,9 +40,11 @@ def ensure_tables(path="live.duckdb"):
 
 
 def ensure_demo_database(path="demo.duckdb"):
-    """Generate the demonstration database automatically on first launch."""
+    """Create synthetic demonstration data only when the database is missing."""
     db_path = Path(path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
 
+    # Never overwrite an existing database or its recorded detections.
     if db_path.exists():
         return
 
@@ -51,9 +56,11 @@ def ensure_demo_database(path="demo.duckdb"):
     try:
         for name, df in tables.items():
             con.register("demo_data", df)
-            con.execute(
-                f"CREATE TABLE {name} AS SELECT * FROM demo_data"
-            )
-            con.unregister("demo_data")
+            try:
+                con.execute(
+                    f"CREATE TABLE {name} AS SELECT * FROM demo_data"
+                )
+            finally:
+                con.unregister("demo_data")
     finally:
         con.close()

@@ -1,4 +1,15 @@
 services:
+  init:
+    build: .
+    command: >
+      python -c "import os; from db import ensure_demo_database;
+      ensure_demo_database(os.environ['SHADOW_AI_GUARD_DB'])"
+    environment:
+      SHADOW_AI_GUARD_DB: /app/data/live.duckdb
+    volumes:
+      - ./data:/app/data
+    restart: "no"
+
   detector:
     build: .
     command: uvicorn api:app --host 0.0.0.0 --port 8766
@@ -8,6 +19,9 @@ services:
       SHADOW_AI_GUARD_DB: /app/data/live.duckdb
     volumes:
       - ./data:/app/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   dashboard:
@@ -17,6 +31,10 @@ services:
       - "127.0.0.1:8600:8600"
     environment:
       SHADOW_AI_GUARD_DB: /app/data/live.duckdb
+      SHADOW_AI_GUARD_MODE: demo
     volumes:
       - ./data:/app/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
     restart: unless-stopped

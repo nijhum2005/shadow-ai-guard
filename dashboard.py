@@ -44,9 +44,14 @@ st.sidebar.title("Shadow AI Guard")
 # Use the same database path as the detector API.
 # The launcher can override this with SHADOW_AI_GUARD_DB.
 path = os.environ.get("SHADOW_AI_GUARD_DB", "demo.duckdb")
+mode = os.environ.get("SHADOW_AI_GUARD_MODE", "demo").strip().lower()
+
+if mode not in ("demo", "live"):
+    st.error("Invalid monitoring mode.")
+    st.stop()
 
 st.sidebar.caption(
-    "Demo mode" if path == "demo.duckdb" else "Live monitoring mode"
+    "Demo mode" if mode == "demo" else "Live monitoring mode"
 )
 
 days = st.sidebar.radio(
@@ -84,12 +89,15 @@ if s.empty:
 # ---------- header ----------
 st.title("AI usage and data-leak risk")
 st.caption(f"{start:%d %b %Y} to {end:%d %b %Y}  |  source: {path}")
-if path == "demo.duckdb":
-    st.info("This page is showing synthetic demo data, not a real organization.")
-elif path == "live.duckdb":
+if mode == "demo":
     st.info(
-        "This database currently contains synthetic DNS test records "
-        "from fake_dns_log.csv. It is not yet connected to a real network."
+        "This page is showing synthetic demonstration data, "
+        "not real network usage."
+    )
+else:
+    st.info(
+        "Live monitoring mode is selected. Real network usage "
+        "will appear after DNS ingestion is configured."
     )
 
 k = a.kpis(s, d)
