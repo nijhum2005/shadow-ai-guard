@@ -6,7 +6,7 @@ import streamlit as st
 import altair as alt
 
 import analytics as a
-from db import ensure_tables
+from db import ensure_tables, ensure_demo_database
 from risk import load_risk, score
 
 st.set_page_config(page_title="Shadow AI Guard", layout="wide")
@@ -40,10 +40,25 @@ def load_labels(path, mtime):
         con.close()
 # ---------- sidebar ----------
 st.sidebar.title("Shadow AI Guard")
-path = st.sidebar.text_input("Database file", "live.duckdb")
-days = st.sidebar.radio("Time window", [7, 30, 90], index=1, format_func=lambda d: f"Last {d} days")
-st.sidebar.caption(f"Departments with fewer than {a.MIN_GROUP} devices are hidden to protect privacy.")
-if path == "live.duckdb" and not os.path.exists(path):
+
+path = st.sidebar.text_input("Database file", "demo.duckdb")
+
+days = st.sidebar.radio(
+    "Time window",
+    [7, 30, 90],
+    index=1,
+    format_func=lambda d: f"Last {d} days"
+)
+
+st.sidebar.caption(
+    f"Departments with fewer than {a.MIN_GROUP} devices "
+    "are hidden to protect privacy."
+)
+
+if path == "demo.duckdb" and not os.path.exists(path):
+    ensure_demo_database(path)
+
+elif path == "live.duckdb" and not os.path.exists(path):
     ensure_tables(path)
 if not os.path.exists(path):
     st.error(f"I can't find '{path}'. Run `python make_demo_data.py` first.")
