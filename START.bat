@@ -1,4 +1,3 @@
-
 @echo off
 setlocal
 cd /d "%~dp0"
@@ -44,6 +43,11 @@ if errorlevel 1 (
 )
 
 :docker_ready
+if not exist .env (
+    echo Creating your Pi-hole password...
+    echo PIHOLE_PASSWORD=Sag%RANDOM%%RANDOM%%RANDOM%>.env
+)
+
 echo Checking project configuration...
 
 docker compose config -q
@@ -58,7 +62,7 @@ docker compose up -d --build
 
 if errorlevel 1 (
     echo ERROR: Shadow AI Guard could not start.
-    echo Check Docker Desktop and try again.
+    echo If the message above mentions port 53, another program is using it.
     pause
     exit /b 1
 )
@@ -69,23 +73,4 @@ echo Waiting for the dashboard and API...
 for /L %%i in (1,1,30) do (
     curl.exe -fsS http://127.0.0.1:8600/_stcore/health >nul 2>&1
     if not errorlevel 1 (
-        curl.exe -fsS http://127.0.0.1:8766/health >nul 2>&1
-        if not errorlevel 1 goto app_ready
-    )
-    timeout /t 2 /nobreak >nul
-)
-
-echo ERROR: The application did not become ready.
-echo Check the logs using: docker compose logs
-pause
-exit /b 1
-
-:app_ready
-echo.
-echo Shadow AI Guard is ready!
-echo Opening your dashboard...
-start "" "http://127.0.0.1:8600"
-
-echo.
-echo You can close this window.
-pause
+        curl.exe -fsS http://127.0.0.1:8766/health

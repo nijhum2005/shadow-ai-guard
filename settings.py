@@ -1,12 +1,15 @@
 
 """Automatically create and load private local settings."""
+import os
 import hashlib
 import hmac
 import json
 import secrets
 from pathlib import Path
 
-_PATH = Path(__file__).resolve().parent / "settings.local.json"
+_PATH = Path(os.environ.get(
+    "SHADOW_AI_GUARD_SETTINGS",
+    Path(__file__).resolve().parent / "settings.local.json"))
 
 
 def load():

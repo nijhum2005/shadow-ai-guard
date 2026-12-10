@@ -11,6 +11,11 @@ from detector import scan, redact
 from matcher import load_services, build_lookup, find_service
 from file_scanner.extract import extract_file
 from risk_engine import calculate_risk
+from pihole_live_ingest import (
+    DB_LOCK,
+    start_worker,
+    stop_worker
+)
 
 DB_PATH = os.environ.get("SHADOW_AI_GUARD_DB", "live.duckdb")
 
@@ -26,6 +31,14 @@ ALLOWED_LOCAL = {
 }
 
 app = FastAPI(title="Shadow AI Guard detector")
+@app.on_event("startup")
+def start_live_ingestion():
+    start_worker()
+
+
+@app.on_event("shutdown")
+def stop_live_ingestion():
+    stop_worker()
 
 
 def origin_allowed(origin):
@@ -63,43 +76,46 @@ class FileScanRequest(BaseModel):
     department: str = "unknown"
 
 
+
 def log_findings(findings, service, department):
-    """Save what was found (never the text itself) for later analytics."""
     if not findings:
         return
 
-    con = duckdb.connect(DB_PATH)
+    with DB_LOCK:
+        con = duckdb.connect(DB_PATH)
 
-    try:
-        con.execute("""
-            CREATE TABLE IF NOT EXISTS detections (
-                ts TIMESTAMP,
-                service VARCHAR,
-                department VARCHAR,
-                type VARCHAR,
-                severity VARCHAR,
-                detector VARCHAR
-            )
-        """)
-
-        now = datetime.now()
-
-        con.executemany(
-            "INSERT INTO detections VALUES (?, ?, ?, ?, ?, ?)",
-            [
-                (
-                    now,
-                    service,
-                    department,
-                    f["type"],
-                    f["severity"],
-                    f["detector"]
+        try:
+            con.execute("""
+                CREATE TABLE IF NOT EXISTS detections (
+                    ts TIMESTAMP,
+                    service VARCHAR,
+                    department VARCHAR,
+                    type VARCHAR,
+                    severity VARCHAR,
+                    detector VARCHAR
                 )
-                for f in findings
-            ]
-        )
-    finally:
-        con.close()
+            """)
+
+            now = datetime.now()
+
+            con.executemany(
+                "INSERT INTO detections VALUES (?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        now,
+                        service,
+                        department,
+                        f["type"],
+                        f["severity"],
+                        f["detector"]
+                    )
+                    for f in findings
+                ]
+            )
+
+        finally:
+            con.close()
+
 
 
 @app.get("/health")
