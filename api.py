@@ -1,6 +1,6 @@
-
 from datetime import datetime
 import base64
+import os
 
 import duckdb
 from fastapi import FastAPI, Request, HTTPException
@@ -12,7 +12,7 @@ from matcher import load_services, build_lookup, find_service
 from file_scanner.extract import extract_file
 from risk_engine import calculate_risk
 
-DB_PATH = "live.duckdb"
+DB_PATH = os.environ.get("SHADOW_AI_GUARD_DB", "live.duckdb")
 
 MAX_FILE_BYTES = 25 * 1024 * 1024
 MAX_BASE64_CHARS = 4 * ((MAX_FILE_BYTES + 2) // 3)

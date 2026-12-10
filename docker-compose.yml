@@ -1,12 +1,13 @@
-
 services:
   detector:
     build: .
     command: uvicorn api:app --host 0.0.0.0 --port 8766
     ports:
       - "127.0.0.1:8766:8766"
+    environment:
+      SHADOW_AI_GUARD_DB: /app/data/live.duckdb
     volumes:
-      - ./live.duckdb:/app/live.duckdb
+      - ./data:/app/data
     restart: unless-stopped
 
   dashboard:
@@ -14,6 +15,8 @@ services:
     command: streamlit run dashboard.py --server.address 0.0.0.0 --server.port 8600
     ports:
       - "127.0.0.1:8600:8600"
+    environment:
+      SHADOW_AI_GUARD_DB: /app/data/live.duckdb
     volumes:
-      - ./live.duckdb:/app/live.duckdb
+      - ./data:/app/data
     restart: unless-stopped

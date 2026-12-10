@@ -41,7 +41,13 @@ def load_labels(path, mtime):
 # ---------- sidebar ----------
 st.sidebar.title("Shadow AI Guard")
 
-path = st.sidebar.text_input("Database file", "demo.duckdb")
+# Use the same database path as the detector API.
+# The launcher can override this with SHADOW_AI_GUARD_DB.
+path = os.environ.get("SHADOW_AI_GUARD_DB", "demo.duckdb")
+
+st.sidebar.caption(
+    "Demo mode" if path == "demo.duckdb" else "Live monitoring mode"
+)
 
 days = st.sidebar.radio(
     "Time window",
@@ -404,3 +410,4 @@ else:
         st.caption(f"Based on {fc['n_checks']} past forecasts, 1 to 4 weeks ahead. A backtest only judges the "
                    "past. It cannot tell whether growth is about to level off, so don't treat the lowest "
                    "error as the winner.")
+        
