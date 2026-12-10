@@ -6,6 +6,7 @@ import streamlit as st
 import altair as alt
 
 import analytics as a
+from db import ensure_tables, ensure_demo_database
 from risk import load_risk, score
 
 st.set_page_config(page_title="Shadow AI Guard", layout="wide")
@@ -39,10 +40,37 @@ def load_labels(path, mtime):
         con.close()
 # ---------- sidebar ----------
 st.sidebar.title("Shadow AI Guard")
-path = st.sidebar.text_input("Database file", "live.duckdb")
-days = st.sidebar.radio("Time window", [7, 30, 90], index=1, format_func=lambda d: f"Last {d} days")
-st.sidebar.caption(f"Departments with fewer than {a.MIN_GROUP} devices are hidden to protect privacy.")
 
+# Use the same database path as the detector API.
+# The launcher can override this with SHADOW_AI_GUARD_DB.
+path = os.environ.get("SHADOW_AI_GUARD_DB", "demo.duckdb")
+mode = os.environ.get("SHADOW_AI_GUARD_MODE", "demo").strip().lower()
+
+if mode not in ("demo", "live"):
+    st.error("Invalid monitoring mode.")
+    st.stop()
+
+st.sidebar.caption(
+    "Demo mode" if mode == "demo" else "Live monitoring mode"
+)
+
+days = st.sidebar.radio(
+    "Time window",
+    [7, 30, 90],
+    index=1,
+    format_func=lambda d: f"Last {d} days"
+)
+
+st.sidebar.caption(
+    f"Departments with fewer than {a.MIN_GROUP} devices "
+    "are hidden to protect privacy."
+)
+
+if path == "demo.duckdb" and not os.path.exists(path):
+    ensure_demo_database(path)
+
+elif path == "live.duckdb" and not os.path.exists(path):
+    ensure_tables(path)
 if not os.path.exists(path):
     st.error(f"I can't find '{path}'. Run `python make_demo_data.py` first.")
     st.stop()
@@ -61,12 +89,15 @@ if s.empty:
 # ---------- header ----------
 st.title("AI usage and data-leak risk")
 st.caption(f"{start:%d %b %Y} to {end:%d %b %Y}  |  source: {path}")
-if path == "demo.duckdb":
-    st.info("This page is showing synthetic demo data, not a real organization.")
-elif path == "live.duckdb":
+if mode == "demo":
     st.info(
-        "This database currently contains synthetic DNS test records "
-        "from fake_dns_log.csv. It is not yet connected to a real network."
+        "This page is showing synthetic demonstration data, "
+        "not real network usage."
+    )
+else:
+    st.info(
+        "Live monitoring mode is selected. Real network usage "
+        "will appear after DNS ingestion is configured."
     )
 
 k = a.kpis(s, d)
@@ -387,3 +418,4 @@ else:
         st.caption(f"Based on {fc['n_checks']} past forecasts, 1 to 4 weeks ahead. A backtest only judges the "
                    "past. It cannot tell whether growth is about to level off, so don't treat the lowest "
                    "error as the winner.")
+        

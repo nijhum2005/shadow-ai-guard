@@ -1,6 +1,6 @@
-
 from datetime import datetime
 import base64
+import os
 
 import duckdb
 from fastapi import FastAPI, Request, HTTPException
@@ -11,8 +11,13 @@ from detector import scan, redact
 from matcher import load_services, build_lookup, find_service
 from file_scanner.extract import extract_file
 from risk_engine import calculate_risk
+from pihole_live_ingest import (
+    DB_LOCK,
+    start_worker,
+    stop_worker
+)
 
-DB_PATH = "live.duckdb"
+DB_PATH = os.environ.get("SHADOW_AI_GUARD_DB", "live.duckdb")
 
 MAX_FILE_BYTES = 25 * 1024 * 1024
 MAX_BASE64_CHARS = 4 * ((MAX_FILE_BYTES + 2) // 3)
@@ -21,11 +26,19 @@ LOOKUP = build_lookup(load_services())
 
 # The /docs test page on this same service is also allowed.
 ALLOWED_LOCAL = {
-    "http://127.0.0.1:8765",
-    "http://localhost:8765"
+    "http://127.0.0.1:8766",
+    "http://localhost:8766"
 }
 
 app = FastAPI(title="Shadow AI Guard detector")
+@app.on_event("startup")
+def start_live_ingestion():
+    start_worker()
+
+
+@app.on_event("shutdown")
+def stop_live_ingestion():
+    stop_worker()
 
 
 def origin_allowed(origin):
@@ -63,43 +76,46 @@ class FileScanRequest(BaseModel):
     department: str = "unknown"
 
 
+
 def log_findings(findings, service, department):
-    """Save what was found (never the text itself) for later analytics."""
     if not findings:
         return
 
-    con = duckdb.connect(DB_PATH)
+    with DB_LOCK:
+        con = duckdb.connect(DB_PATH)
 
-    try:
-        con.execute("""
-            CREATE TABLE IF NOT EXISTS detections (
-                ts TIMESTAMP,
-                service VARCHAR,
-                department VARCHAR,
-                type VARCHAR,
-                severity VARCHAR,
-                detector VARCHAR
-            )
-        """)
-
-        now = datetime.now()
-
-        con.executemany(
-            "INSERT INTO detections VALUES (?, ?, ?, ?, ?, ?)",
-            [
-                (
-                    now,
-                    service,
-                    department,
-                    f["type"],
-                    f["severity"],
-                    f["detector"]
+        try:
+            con.execute("""
+                CREATE TABLE IF NOT EXISTS detections (
+                    ts TIMESTAMP,
+                    service VARCHAR,
+                    department VARCHAR,
+                    type VARCHAR,
+                    severity VARCHAR,
+                    detector VARCHAR
                 )
-                for f in findings
-            ]
-        )
-    finally:
-        con.close()
+            """)
+
+            now = datetime.now()
+
+            con.executemany(
+                "INSERT INTO detections VALUES (?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        now,
+                        service,
+                        department,
+                        f["type"],
+                        f["severity"],
+                        f["detector"]
+                    )
+                    for f in findings
+                ]
+            )
+
+        finally:
+            con.close()
+
 
 
 @app.get("/health")

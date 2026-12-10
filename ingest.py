@@ -6,6 +6,7 @@ from datetime import datetime
 
 import duckdb
 import pandas as pd
+from db import ensure_tables
 
 from matcher import load_services, build_lookup, find_service
 from settings import device_id
@@ -51,6 +52,7 @@ def main():
         .reset_index(name="query_count")
     )
 
+    ensure_tables(DB_PATH)
     con = duckdb.connect(DB_PATH)
 
     try:

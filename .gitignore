@@ -230,3 +230,5 @@ policy_out/
 report_*.html
 *.backup
 backup/
+
+data/last_id.txt

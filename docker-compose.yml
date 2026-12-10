@@ -1,12 +1,45 @@
-
 services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "127.0.0.1:8080:80"
+    environment:
+      TZ: Australia/Melbourne
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      FTLCONF_dns_listeningMode: "ALL"
+    volumes:
+      - ./pihole/etc-pihole:/etc/pihole
+    restart: unless-stopped
+
+  init:
+    build: .
+    command: >
+      python -c "from db import ensure_tables;
+      ensure_tables('/app/data/live.duckdb')"
+    volumes:
+      - ./data:/app/data
+    restart: "no"
+
   detector:
     build: .
-    command: uvicorn api:app --host 0.0.0.0 --port 8765
+    command: uvicorn api:app --host 0.0.0.0 --port 8766
     ports:
-      - "127.0.0.1:8765:8765"
+      - "127.0.0.1:8766:8766"
+    environment:
+      SHADOW_AI_GUARD_DB: /app/data/live.duckdb
+      SHADOW_AI_GUARD_SETTINGS: /app/data/settings.local.json
+      PIHOLE_DB: /pihole/pihole-FTL.db
+      PIHOLE_POLL_SECONDS: "3"
+      TZ: Australia/Melbourne
     volumes:
-      - ./live.duckdb:/app/live.duckdb
+      - ./data:/app/data
+      - ./pihole/etc-pihole:/pihole:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   dashboard:
@@ -14,6 +47,13 @@ services:
     command: streamlit run dashboard.py --server.address 0.0.0.0 --server.port 8600
     ports:
       - "127.0.0.1:8600:8600"
+    environment:
+      SHADOW_AI_GUARD_DB: /app/data/live.duckdb
+      SHADOW_AI_GUARD_MODE: live
+      TZ: Australia/Melbourne
     volumes:
-      - ./live.duckdb:/app/live.duckdb
+      - ./data:/app/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
     restart: unless-stopped
